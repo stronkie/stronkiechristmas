@@ -61,8 +61,8 @@ SAMPLES = [  # name, data, volume, loop
     ('bell', bell(), 64, False),
     ('lead', loop_wave('lead'), 34, True),
     ('bass', loop_wave('bass'), 52, True),
-    ('pad', loop_wave('pad'), 26, True),
-    ('jingle', jingle(), 40, False),
+    ('pad', loop_wave('pad'), 30, True),
+    ('jingle', jingle(), 48, False),
 ]
 BELL, LEAD, BASS, PAD, JING = 1, 2, 3, 4, 5
 
@@ -87,27 +87,30 @@ class Song:
             else:
                 self.ch0 += [(n(name), self.inst, 0, 0)] + [None] * (rows - 1)
     def chords(self, roots):
+        """per bar: bass on the beats, chord stabs (arpeggio) and sleigh bells on the
+        off-beats - a busy, festive second channel"""
         for r in roots.split():
             minor = r.endswith('m'); root = r.rstrip('m')
             b = NOTE[root]
             arp = 0x37 if minor else 0x47
             bar = [None] * self.bar
-            bar[0] = (b, BASS, 0, 0)
             if self.bar == 16:
-                bar[8] = ((b + 7) % 12, BASS, 0, 0)
-                if self.jing:
-                    bar[4] = (24, JING, 0, 0); bar[12] = (24, JING, 0, 0)
-                else:
-                    bar[4] = (b + 12, PAD, 0, arp); bar[12] = (b + 12, PAD, 0, arp)
-            else:  # 3/4 or 6/8 (12 rows)
-                bar[4] = (b + 12, PAD, 0, arp); bar[8] = (b + 12, PAD, 0, arp)
-                if self.jing:
-                    bar[6] = (24, JING, 0, 0)
+                plan = [(0, 'B', b), (2, 'J', 0), (4, 'C', b), (6, 'J', 0),
+                        (8, 'B', (b + 7) % 12), (10, 'J', 0), (12, 'C', b), (14, 'J', 0)]
+            else:
+                plan = [(0, 'B', b), (2, 'J', 0), (4, 'C', b), (6, 'J', 0), (8, 'C', b), (10, 'J', 0)]
+            for row, kind, n in plan:
+                if kind == 'B':
+                    bar[row] = (n, BASS, 0, 0)
+                elif kind == 'C':
+                    bar[row] = (n + 12, PAD, 0, arp)
+                elif self.jing:
+                    bar[row] = (24, JING, 0, 0)
             self.ch1 += bar
 
 songs = []
 # 0 Jingle Bells (C major, 4/4)
-s = Song(5, BELL, 16, jingle=True)
+s = Song(4, BELL, 16, jingle=True)
 s.melody('G4:2 E5:2 D5:2 C5:2 G4:6 G4:1 G4:1 G4:2 E5:2 D5:2 C5:2 A4:8 '
          'A4:2 F5:2 E5:2 D5:2 B4:8 G5:2 G5:2 F5:2 D5:2 E5:8 '
          'G4:2 E5:2 D5:2 C5:2 G4:8 G4:2 E5:2 D5:2 C5:2 A4:6 A4:2 '
@@ -119,14 +122,14 @@ s.melody('G4:2 E5:2 D5:2 C5:2 G4:6 G4:1 G4:1 G4:2 E5:2 D5:2 C5:2 A4:8 '
 s.chords('C C C F F G G C C C C F F G G C  C C C C F C G G C C C C F C G C')
 songs.append(s)
 # 1 Silent Night (C major, 6/8)
-s = Song(8, BELL, 12)
+s = Song(6, BELL, 12, jingle=True)
 s.melody('G4:3 A4:1 G4:2 E4:6 G4:3 A4:1 G4:2 E4:6 D5:4 D5:2 B4:6 C5:4 C5:2 G4:6 '
          'A4:4 A4:2 C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6 A4:4 A4:2 C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6 '
          'D5:4 D5:2 F5:3 D5:1 B4:2 C5:6 E5:6 C5:2 G4:2 E4:2 G4:3 F4:1 D4:2 C4:6 R:6')
 s.chords('C C C C G G C C F F C C F F C C G G C C C G C C')
 songs.append(s)
 # 2 We Wish You a Merry Christmas (G major, 3/4)
-s = Song(6, BELL, 12)
+s = Song(4, BELL, 12, jingle=True)
 s.melody('R:4 D4:2 '
          'G4:2 G4:1 A4:1 G4:1 F#4:1 E4:2 E4:2 E4:2 A4:2 A4:1 B4:1 A4:1 G4:1 F#4:2 D4:2 D4:2 '
          'B4:2 B4:1 C5:1 B4:1 A4:1 G4:2 E4:2 D4:1 D4:1 E4:2 A4:2 F#4:2 G4:4 D4:2 '
@@ -137,7 +140,7 @@ s.melody('R:4 D4:2 '
 s.chords('G  G C A D Em C D G  G D G D G D C G  G C A D Em C D G G')
 songs.append(s)
 # 3 Deck the Halls (C major, 4/4) one octave up
-s = Song(6, BELL, 16)
+s = Song(4, BELL, 16, jingle=True)
 s.melody('G5:3 F5:1 E5:2 D5:2 C5:2 D5:2 E5:2 C5:2 D5:1 E5:1 F5:1 D5:1 E5:3 D5:1 C5:2 B4:2 C5:4 '
          'G5:3 F5:1 E5:2 D5:2 C5:2 D5:2 E5:2 C5:2 D5:1 E5:1 F5:1 D5:1 E5:3 D5:1 C5:2 B4:2 C5:4 '
          'D5:3 E5:1 F5:2 D5:2 E5:3 F5:1 G5:2 D5:2 E5:1 F#5:1 G5:2 A5:1 B5:1 C5:2 B4:2 A4:2 G4:4 '
@@ -145,7 +148,7 @@ s.melody('G5:3 F5:1 E5:2 D5:2 C5:2 D5:2 E5:2 C5:2 D5:1 E5:1 F5:1 D5:1 E5:3 D5:1 
 s.chords('C C G C C C G C G C D G C C F C')
 songs.append(s)
 # 4 God Rest Ye Merry Gentlemen (E minor, 4/4), lead + sleigh bells
-s = Song(5, LEAD, 16, jingle=True)
+s = Song(4, LEAD, 16, jingle=True)
 s.melody('E4:2 E4:2 B4:2 B4:2 A4:2 G4:2 F#4:2 E4:2 D4:2 E4:2 F#4:2 G4:2 A4:2 B4:6 '
          'E4:2 E4:2 B4:2 B4:2 A4:2 G4:2 F#4:2 E4:2 D4:2 E4:2 F#4:2 G4:2 A4:2 B4:6 '
          'B4:2 C5:2 A4:2 B4:2 C5:2 D5:2 E5:2 B4:2 A4:2 G4:2 E4:2 F#4:2 G4:2 A4:2 B4:4 '
@@ -154,7 +157,7 @@ s.melody('E4:2 E4:2 B4:2 B4:2 A4:2 G4:2 F#4:2 E4:2 D4:2 E4:2 F#4:2 G4:2 A4:2 B4:
 s.chords('Em Em G B Em Em G B  G C Em G  G Em C  A Em Em Em')
 songs.append(s)
 # 5 Joy to the World (D major)
-s = Song(6, BELL, 16)
+s = Song(5, BELL, 16, jingle=True)
 s.melody('D5:4 C#5:3 B4:1 A4:6 G4:2 F#4:4 E4:4 D4:6 A4:2 B4:6 B4:2 C#5:6 C#5:2 D5:6 D5:2 '
          'D5:2 C#5:2 B4:2 A4:2 A4:3 G4:1 F#4:2 D5:2 D5:2 C#5:2 B4:2 A4:2 A4:3 G4:1 F#4:2 F#4:2 '
          'F#4:2 F#4:2 F#4:2 F#4:1 G4:1 A4:6 G4:1 F#4:1 E4:2 E4:2 E4:2 E4:1 F#4:1 G4:6 F#4:1 E4:1 '

@@ -1,6 +1,6 @@
 # SANTA STRONKIE - ELF RESCUE (Amiga 500)
 
-Created By Mark Stronks, Stronkie Soft (c) 2026 - **V0.9** (first complete version, needs testing on real hardware)
+Created By Mark Stronks, Stronkie Soft (c) 2026 - **V0.95** (needs testing on real hardware)
 
 A Christmas game for the Amiga 500 in 68000 assembly: a magical Star wakes a little elf, who makes the toys
 (Act 1), checks the Naughty or Nice list (Act 2) and chases Santa Stronkie through the town to deliver the
@@ -11,10 +11,10 @@ presents that fall out of the sleigh (Act 3, a vertical Paperboy-style scroller)
 
 | File | What |
 |---|---|
-| `SantaStronkie_V0.9.adf` | the game disk: Stronkie Soft boot intro, Christmas loading screen, game, hard disk installer |
-| `SantaStronkie_Demo.adf` | free demo: Act 1 levels 1-2, Act 2 day 1 (5 children), Act 3 street 1 |
-| `SantaStronkie_V0.9_WHDLoad.lha/.zip` | WHDLoad version (own slave, no Kickstart image needed) |
-| `SantaStronkie_V0.9_harddrive.zip` | drawer for a hard disk / CF card |
+| `SantaStronkie_V0.95.adf` | the game disk: Stronkie Soft boot intro, Christmas loading screen, game, hard disk installer |
+| `SantaStronkie_V0.95_Demo.adf` | free demo: Act 1 levels 1-2, Act 2 day 1 (5 children), Act 3 street 1 |
+| `SantaStronkie_V0.95_WHDLoad.lha/.zip` | WHDLoad version (own slave, no Kickstart image needed) |
+| `SantaStronkie_V0.95_harddrive.zip` | drawer for a hard disk / CF card |
 | `print/` | manual (A5), fold-up box (A3), disk labels (A4) |
 
 ## Requirements
@@ -122,6 +122,13 @@ Change a picture: put it in art/source and run the build. Draw sprites: edit too
   (the little elf next to the speech line is a sprite).
 - Act 3: "dark houses" are not drawn darker; houses without a stocking simply want no present.
 
+## Not yet on itch
+V0.95 (the itch page shows the V0.9 demo).
+
 ## Changelog
+- **V0.95** (04.12.2026): faster movement everywhere, title cursor keys fixed, faster/livelier music with
+  sleigh bells, loading screen with percentage + bar + PRESS A KEY (own hunk loader in src/loader.s),
+  HOW TO PLAY page before every act, Star guide + hint line in Act 1 (levels 1-3), forgiving Act 1 levels 1-2,
+  inspector hints in Act 2, auto-aim + THROW NOW! hints in Act 3 (streets 1-2), no lost life for windows in street 1.
 - **V0.9** (04.12.2026): first complete version - title, loading screen, story scenes from Mark's pictures,
   3 acts / 10 levels, passwords, high scores, pause, help, game over / win screens, demo, installer, WHDLoad.

@@ -264,7 +264,7 @@ title_screen:
 .k3	cmp.w	#K_RETURN,d0
 	beq	.choose
 	tst.w	devmode				; dev: 1/2/3 = start Act 1/2/3
-	beq	.loop
+	beq	.joy
 	moveq	#STAGE_A1L1,d1
 	cmp.w	#K_1,d0
 	beq	.go
@@ -274,7 +274,6 @@ title_screen:
 	moveq	#STAGE_A3,d1
 	cmp.w	#K_3,d0
 	beq	.go
-	bra	.loop
 .joy	move.w	joynew,d0
 	beq	.loop
 	clr.w	title_idle
@@ -294,7 +293,7 @@ title_screen:
 	bsr	sfx_play
 	bsr	title_text
 	bra	.loop
-.j2	btst	#J_FIRE,d0
+.j2	btst	#J_FIRE,joynew+1
 	beq	.loop
 .choose	move.w	title_sel,d0
 	bne.s	.c1
@@ -511,10 +510,10 @@ story_show:
 	; scroll: 1 line every 3 frames, fast while fire is held
 	btst	#J_FIRE,joy+1
 	beq.s	.slow
-	addq.w	#2,st_pos
+	addq.w	#4,st_pos
 	bra.s	.chk
 .slow	addq.w	#1,st_tick
-	cmp.w	#3,st_tick
+	cmp.w	#2,st_tick
 	blo.s	.chk
 	clr.w	st_tick
 	addq.w	#1,st_pos
@@ -868,19 +867,11 @@ letters_entry:
 	beq	.ok
 	cmp.w	#K_BS,d0
 	beq	.left
-	cmp.w	#K_LEFT,d0
-	beq	.loop
-	cmp.w	#K_RIGHT,d0
-	beq	.loop
-	cmp.w	#K_UP,d0
-	beq	.loop
-	cmp.w	#K_DOWN,d0
-	beq	.loop
 	cmp.w	#$40,d0
-	bhs	.loop
+	bhs	.joy
 	lea	rawkeys,a0
 	move.b	(a0,d0.w),d1
-	beq	.loop
+	beq	.joy
 	lea	pwbuf,a0
 	move.w	le_pos,d0
 	move.b	d1,(a0,d0.w)
@@ -1075,7 +1066,7 @@ help_page:
 	bsr	tp_print
 	lea	help_keys,a0
 	moveq	#2,d0
-	move.w	#196,d1
+	move.w	#204,d1
 	moveq	#2,d2
 	bsr	tp_print
 	bsr	tp_wait
@@ -1344,8 +1335,9 @@ demo_t2		dc.b	"THANK YOU FOR PLAYING THE DEMO OF",10
 		dc.b	"GET IT ON STRONKIE.ITCH.IO",10,10
 		dc.b	"CREATED BY MARK STRONKS,",10
 		dc.b	"STRONKIE SOFT",0
-help_keys	dc.b	"P = PAUSE  M = MUSIC  ESC = QUIT",10
-		dc.b	"JOYSTICK PORT 2 OR CURSOR KEYS+SPACE",0
+help_keys	dc.b	"P=PAUSE  M=MUSIC  F1=HELP  ESC=QUIT",10
+		dc.b	"JOYSTICK PORT 2 OR CURSOR KEYS+SPACE",10,10
+		dc.b	"           PRESS FIRE",0
 help0		dc.b	"MAKE THE TOYS, CHECK THE LIST AND",10
 		dc.b	"CHASE SANTA STRONKIE TO DELIVER",10
 		dc.b	"THE LOST PRESENTS!",10,10
@@ -1358,36 +1350,40 @@ help0		dc.b	"MAKE THE TOYS, CHECK THE LIST AND",10
 		dc.b	"YOU GET A PASSWORD AFTER EVERY",10
 		dc.b	"LEVEL. EXTRA LIFE EVERY 10000.",0
 help1		dc.b	"ACT 1 - THE TOY WORKSHOP",10,10
-		dc.b	"LEFT/RIGHT  WALK",10
-		dc.b	"FIRE        GRAB A PART UNDER A BELT",10
-		dc.b	"FIRE        AT THE BENCH: PUT IT ON",10
-		dc.b	"FIRE        ELSEWHERE: THROW IT AWAY",10
-		dc.b	"UP          JUMP",10,10
-		dc.b	"EVERY TOY NEEDS 1 WOOD, 1 PAINT AND",10
-		dc.b	"1 PART. THE BENCH SHOWS WHAT YOU",10
-		dc.b	"NEED. A WRONG PART OR COAL COSTS A",10
-		dc.b	"LIFE (OR TIME). BROKEN BELT? STAND",10
-		dc.b	"UNDER IT AND HIT FIRE TO FIX IT.",0
+		dc.b	"GOAL: MAKE ALL THE TOYS OF THE ORDER.",10
+		dc.b	"EVERY TOY = 1 WOOD + 1 PAINT + 1 PART.",10
+		dc.b	"THE BENCH (RIGHT) SHOWS WHAT YOU NEED.",10,10
+		dc.b	"1. WALK UNDER A BELT (LEFT/RIGHT)",10
+		dc.b	"2. FIRE WHEN THE PART IS AT THE BOTTOM",10
+		dc.b	"3. WALK TO THE BENCH, PRESS FIRE",10
+		dc.b	"4. DO THIS FOR ALL 3 PARTS = 1 TOY!",10,10
+		dc.b	"THE STAR SHOWS YOU WHERE TO GO.",10
+		dc.b	"WRONG PART? FIRE AWAY FROM THE BENCH",10
+		dc.b	"THROWS IT AWAY. NO COAL ON THE BENCH!",10
+		dc.b	"UP = JUMP",0
 help2		dc.b	"ACT 2 - NAUGHTY OR NICE",10,10
-		dc.b	"LEFT   STAMP NAUGHTY",10
-		dc.b	"RIGHT  STAMP NICE",10
-		dc.b	"UP     BIG BOOK: RULES / RECORD",10
-		dc.b	"DOWN   NEXT FILE",10,10
-		dc.b	"2 OR MORE GOOD DEEDS = NICE",10
-		dc.b	"2 OR MORE BAD DEEDS  = NAUGHTY",10
-		dc.b	"OTHERWISE THE LETTER DECIDES.",10
-		dc.b	"A FORGED LETTER IS ALWAYS NAUGHTY.",10
-		dc.b	"CHECK THE BIG BOOK FOR LIES,",10
-		dc.b	"FORGERIES AND TWINS!",0
+		dc.b	"GOAL: STAMP EVERY CHILD RIGHT.",10
+		dc.b	"READ THE 3 CLUES ON THE FILE:",10
+		dc.b	" 2 OR MORE GOOD DEEDS  = NICE",10
+		dc.b	" 2 OR MORE BAD DEEDS   = NAUGHTY",10
+		dc.b	" MIXED = THE LETTER DECIDES",10
+		dc.b	"   (KIND LETTER NICE, RUDE NAUGHTY)",10
+		dc.b	" A FORGED LETTER = NAUGHTY",10,10
+		dc.b	"LEFT  = STAMP NAUGHTY",10
+		dc.b	"RIGHT = STAMP NICE",10
+		dc.b	"UP    = BIG BOOK (RULES / RECORD)",10
+		dc.b	"DOWN  = NEXT FILE",0
 help3		dc.b	"ACT 3 - THE GIFT CHASE",10,10
-		dc.b	"LEFT/RIGHT  STEER THE SLED",10
-		dc.b	"UP/DOWN     FASTER / SLOWER",10
-		dc.b	"FIRE        THROW A PRESENT",10
-		dc.b	"            (TO THE SIDE YOU STEER)",10,10
+		dc.b	"GOAL: GIVE PRESENTS TO THE HOUSES",10
+		dc.b	"WITH A RED STOCKING AND CATCH SANTA!",10,10
+		dc.b	"LEFT/RIGHT = STEER THE SLED",10
+		dc.b	"UP / DOWN  = FASTER / SLOWER",10
+		dc.b	"FIRE       = THROW A PRESENT",10,10
 		dc.b	"CATCH THE PRESENTS SANTA DROPS.",10
-		dc.b	"HOUSES WITH A STOCKING WANT ONE:",10
-		dc.b	"HIT THE DOOR OR THE CHIMNEY, NOT",10
-		dc.b	"THE WINDOWS! NO STOCKING = NO GIFT.",10
+		dc.b	"THROW WHEN YOU ARE LEVEL WITH THE",10
+		dc.b	"DOOR OR THE ROOF OF A STOCKING HOUSE",10
+		dc.b	"(THE SCREEN SAYS THROW NOW!).",10
+		dc.b	"THE PRESENT FLIES TO THAT HOUSE.",10
 		dc.b	"MIND THE SNOWMEN AND THE ICE.",0
 
 sn0		dc.b	"THE BEGINNING",0

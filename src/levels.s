@@ -44,27 +44,27 @@ toy_recipes:
 act1_levels:
 	dc.l	a1_l1,a1_l2,a1_l3,a1_l4,a1_l5
 
-a1_l1:	dc.w	10,0,0,0			; 3 toys, 1 order, slow belts
+a1_l1:	dc.w	16,0,0,0			; 3 toys, 1 order, slow belts
 	dc.b	T_TEDDY,T_TEDDY,T_TRAIN,-1
 	dc.b	-2
 	even
-a1_l2:	dc.w	12,0,0,0			; 5 toys, 2 orders
+a1_l2:	dc.w	18,0,0,0			; 5 toys, 2 orders
 	dc.b	T_DOLL,T_DOLL,T_BALL,-1
 	dc.b	T_TRAIN,T_TEDDY,-1
 	dc.b	-2
 	even
-a1_l3:	dc.w	18,0,20,0			; 7 toys, faster belts + wrong parts
+a1_l3:	dc.w	24,0,20,0			; 7 toys, faster belts + wrong parts
 	dc.b	T_ROBOT,T_ROBOT,T_TEDDY,-1
 	dc.b	T_TRAIN,T_TRAIN,T_BALL,T_BALL,-1
 	dc.b	-2
 	even
-a1_l4:	dc.w	20,90,20,0			; 9 toys, 90 second timer
+a1_l4:	dc.w	26,90,20,0			; 9 toys, 90 second timer
 	dc.b	T_SLEIGH,T_SLEIGH,T_SLEIGH,-1
 	dc.b	T_DOLL,T_DOLL,T_ROBOT,-1
 	dc.b	T_TEDDY,T_TEDDY,T_BALL,-1
 	dc.b	-2
 	even
-a1_l5:	dc.w	22,75,25,1			; 12 toys, 75 seconds + broken machine
+a1_l5:	dc.w	28,75,25,1			; 12 toys, 75 seconds + broken machine
 	dc.b	T_TEDDY,T_TEDDY,T_TRAIN,T_TRAIN,-1
 	dc.b	T_DOLL,T_DOLL,T_ROBOT,T_ROBOT,-1
 	dc.b	T_BALL,T_BALL,T_SLEIGH,T_SLEIGH,-1
@@ -74,7 +74,7 @@ a1_l5:	dc.w	22,75,25,1			; 12 toys, 75 seconds + broken machine
 toy_names:
 	dc.b	"TEDDY",0,"TRAIN",0,"DOLL",0,"ROBOT",0,"BALL",0,"SLEIGH",0
 part_names:
-	dc.b	"BLOCK",0,"WHEEL",0,"STICK",0,"RED",0,"BLUE",0,"YELLOW",0
+	dc.b	"BLOCK",0,"WHEEL",0,"STICK",0,"RED PAINT",0,"BLUE PAINT",0,"YELLOW PAINT",0
 	dc.b	"SPRING",0,"GEAR",0,"BUTTONS",0,"COAL",0
 	even
 

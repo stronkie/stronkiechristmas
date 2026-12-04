@@ -78,6 +78,7 @@ act2_play:
 	clr.w	a2_tick
 	clr.w	a2_state
 	clr.w	a2_book
+	clr.w	a2_hinted
 	bsr	a2_draw_file
 	bsr	a2_draw_book
 	bsr	a2_draw_status
@@ -128,7 +129,8 @@ act2_play:
 	move.w	#150,a2_wait
 	bsr	a2_draw_status
 	bra	.loop
-.ntick	moveq	#NAUGHTY,d2
+.ntick	bsr	a2_hint
+	moveq	#NAUGHTY,d2
 	btst	#J_LEFT,d1
 	bne.s	.stamp
 	moveq	#NICE,d2
@@ -521,6 +523,47 @@ a2_say:
 	movem.l	(sp)+,d0-d3/a0
 	rts
 
+
+; after 5 seconds the inspector gives a hint (day 1: what the deeds say,
+; day 2: check the Big Book)
+a2_hint:
+	movem.l	d0-d3/a0,-(sp)
+	tst.w	a2_hinted
+	bne.s	.x
+	move.w	a2_secs,d0
+	sub.w	a2_time,d0
+	cmp.w	#5,d0
+	blo.s	.x
+	move.w	#1,a2_hinted
+	lea	a2s_hbook,a0
+	tst.w	a2_day
+	bne.s	.say
+	lea	clue_kinds,a0
+	move.w	a2_kid,d0
+	mulu.w	#3,d0
+	add.w	d0,a0
+	moveq	#0,d1				; good
+	moveq	#0,d2				; bad
+	moveq	#2,d3
+.c	tst.b	(a0)
+	beq.s	.n
+	bmi.s	.b
+	addq.w	#1,d1
+	bra.s	.n
+.b	addq.w	#1,d2
+.n	addq.l	#1,a0
+	dbra	d3,.c
+	lea	a2s_hnice,a0
+	cmp.w	#2,d1
+	bhs.s	.say
+	lea	a2s_hnaughty,a0
+	cmp.w	#2,d2
+	bhs.s	.say
+	lea	a2s_hletter,a0
+.say	bsr	a2_say
+.x	movem.l	(sp)+,d0-d3/a0
+	rts
+
 ; ---------------------------------------------------------------------------
 a2_frame:
 	movem.l	d0-d7/a0-a4,-(sp)
@@ -581,7 +624,11 @@ a2_frame:
 
 	section	act2data,data
 a2s_good:	dc.l	a2s_g1,a2s_g2,a2s_g3,a2s_g4
-a2s_start	dc.b	"INSPECTOR: CHECK THEM ALL. TWICE!",0
+a2s_start	dc.b	"INSPECTOR: COUNT GOOD AND BAD DEEDS!",0
+a2s_hnice	dc.b	"HINT: 2+ GOOD DEEDS - THAT IS NICE!",0
+a2s_hnaughty	dc.b	"HINT: 2+ BAD DEEDS - THAT IS NAUGHTY!",0
+a2s_hletter	dc.b	"HINT: MIXED - SO READ THE LETTER!",0
+a2s_hbook	dc.b	"HINT: PRESS UP AND READ THE RECORD!",0
 a2s_hmm		dc.b	"INSPECTOR: HMM...",0
 a2s_slow	dc.b	"INSPECTOR: TOO SLOW! NEXT!",0
 a2s_g1		dc.b	"INSPECTOR: GLORY TO THE LIST!",0
@@ -639,3 +686,4 @@ a2_wrong	ds.w	1
 a2_book		ds.w	1
 a2_flash	ds.w	1
 a2_elfanim	ds.w	1
+a2_hinted	ds.w	1

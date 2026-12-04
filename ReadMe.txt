@@ -1,4 +1,4 @@
-SANTA STRONKIE - ELF RESCUE   V0.9
+SANTA STRONKIE - ELF RESCUE   V0.95
 Created By Mark Stronks, Stronkie Soft (c) 2026
 
 Christmas Eve at the North Pole. A magical Star wakes a little elf:
@@ -50,6 +50,17 @@ MUSIC
   Boot intro music "intro numma" by Animal / Superior Art Creations.
 
 CHANGELOG
+  V0.95 (04.12.2026) - faster and easier to learn:
+       - everything moves faster (belts, elf, sled, street, presents, story text)
+       - title menu: the cursor keys work again (key presses were lost)
+       - livelier, faster Christmas music with sleigh bells, bass and chords
+       - loading screen shows the percentage and a bar, then PRESS A KEY TO GO ON
+       - a HOW TO PLAY page before every act
+       - Act 1: the Star shows where to go + a hint line (levels 1-3),
+         wrong parts only give a warning in levels 1-2
+       - Act 2: the inspector gives a hint after 5 seconds
+       - Act 3: presents fly to the house that wants one, THROW NOW! hints
+         (streets 1-2), windows cost no life in street 1
   V0.9 (04.12.2026) - first version: title, story scenes with Mark's
        pictures, 3 acts (workshop, naughty or nice, gift chase),
        passwords, high scores, pause, help, game over and win screens,

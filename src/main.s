@@ -117,6 +117,8 @@ run_game:
 	moveq	#4,d0				; the workshop scene before level 1
 	bsr	story_show
 	bmi	.quit
+	moveq	#1,d0				; and how to play it
+	bsr	help_page
 .a1	move.w	stage,d0
 	subq.w	#STAGE_A1L1,d0
 	bsr	act1_play
@@ -132,6 +134,8 @@ run_game:
 	moveq	#5,d0
 	bsr	story_show
 	bmi	.quit
+	moveq	#2,d0
+	bsr	help_page
 .a2	move.w	stage,d0
 	sub.w	#STAGE_A2,d0
 	bsr	act2_play
@@ -150,6 +154,8 @@ run_game:
 	moveq	#7,d0
 	bsr	story_show
 	bmi	.quit
+	moveq	#3,d0
+	bsr	help_page
 .a3	move.w	stage,d0
 	sub.w	#STAGE_A3,d0
 	bsr	act3_play

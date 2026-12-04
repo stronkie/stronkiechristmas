@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 TK=${AMIGA_TK:-/home/claude/amiga-toolkit}
 export PATH="$PATH:$TK/bin"
 NAME=SantaStronkie
-VER=${VER:-0.9}
+VER=${VER:-0.95}
 VOL="Santa Stronkie"
 mkdir -p build
 [ -n "$NOASSETS" ] || { python3 tools/make_assets.py; python3 tools/make_music.py; }

@@ -89,6 +89,7 @@ act1_play:
 .cs	clr.w	(a0)+
 	dbra	d0,.cs
 	clr.w	a1_frames
+	move.w	#-1,a1_lasthint
 	bsr	a1_new_target
 	bsr	a1_draw_hud
 	; snow in the window
@@ -201,6 +202,7 @@ a1_logic:
 	beq.s	.nomsg
 	subq.w	#1,a1_msgt
 	bne.s	.nomsg
+	move.w	#-1,a1_lasthint
 	bsr	a1_draw_recipe
 .nomsg	tst.w	a1_popt
 	beq.s	.np
@@ -278,12 +280,12 @@ a1_logic:
 	bne.s	.nomove
 	btst	#J_LEFT,d1
 	beq.s	.e1
-	subq.w	#2,a1_elfx
+	subq.w	#ELF_SPEED,a1_elfx
 	move.w	#-1,a1_dir
 	addq.w	#1,a1_anim
 .e1	btst	#J_RIGHT,d1
 	beq.s	.e2
-	addq.w	#2,a1_elfx
+	addq.w	#ELF_SPEED,a1_elfx
 	move.w	#1,a1_dir
 	addq.w	#1,a1_anim
 .e2	move.w	a1_elfx,d0
@@ -439,7 +441,12 @@ a1_logic:
 	bra.s	.hud
 .wrong	moveq	#SFX_WRONG,d0
 	bsr	sfx_play
-	lea	a1t_wrong,a0
+	cmp.w	#FORGIVE_LEVELS,a1_level
+	bhs.s	.wrong2
+	lea	a1t_oops,a0			; the first levels: only a warning
+	bsr	a1_message
+	bra	.hud
+.wrong2	lea	a1t_wrong,a0
 	bsr	a1_message
 	tst.w	a1_time
 	beq.s	.wlife
@@ -457,7 +464,8 @@ a1_logic:
 	moveq	#SFX_DROP,d0
 	bsr	sfx_play
 .hud	bsr	a1_draw_hud
-.nofire	; sparkles
+.nofire	bsr	a1_hint
+	; sparkles
 	lea	a1_spark,a0
 	moveq	#3,d1
 .sp	tst.w	4(a0)
@@ -898,6 +906,156 @@ a1_add_spark:
 .x	movem.l	(sp)+,d2/a0
 	rts
 
+
+; ---------------------------------------------------------------------------
+; guidance: what should the player do now?  d0 = 0 grab from belt d1 (part d2),
+; 1 bring part d2 to the bench, 2 throw part away, 3 repair belt d1
+a1_state:
+	movem.l	d3/a0,-(sp)
+	move.w	a1_broken,d1
+	bmi.s	.nb
+	moveq	#3,d0
+	bra.s	.x
+.nb	move.w	a1_carry,d2
+	bmi.s	.grab
+	moveq	#2,d0
+	cmp.w	#P_COAL,d2
+	beq.s	.x
+	moveq	#0,d1
+	move.w	d2,d1
+	divu.w	#3,d1				; slot of this part
+	lea	a1_slots,a0
+	tst.b	(a0,d1.w)
+	bne.s	.x
+	lea	toy_recipes,a0
+	move.w	a1_target,d3
+	mulu.w	#3,d3
+	add.w	d1,d3
+	moveq	#0,d0
+	move.b	(a0,d3.w),d0
+	cmp.w	d0,d2
+	sne	d0
+	ext.w	d0
+	neg.w	d0				; 0 = needed, 1 = not
+	addq.w	#1,d0				; 1 = bring, 2 = throw away
+	bra.s	.x
+.grab	; the first part still missing on the bench
+	lea	a1_slots,a0
+	moveq	#0,d1
+.s	tst.b	(a0,d1.w)
+	beq.s	.f
+	addq.w	#1,d1
+	cmp.w	#3,d1
+	blo.s	.s
+	moveq	#0,d1
+.f	lea	toy_recipes,a0
+	move.w	a1_target,d3
+	mulu.w	#3,d3
+	add.w	d1,d3
+	moveq	#0,d2
+	move.b	(a0,d3.w),d2
+	moveq	#0,d0
+.x	movem.l	(sp)+,d3/a0
+	rts
+
+; where the guiding Star floats: d0 = x, d1 = y, or d0 = -1
+a1_guide_pos:
+	movem.l	d2-d3/a0,-(sp)
+	cmp.w	#A1_GUIDE_LEVELS,a1_level
+	bhs.s	.none
+	bsr	a1_state
+	move.w	d0,d3
+	lea	belt_x,a0
+	cmp.w	#1,d0
+	beq.s	.bench
+	cmp.w	#2,d0
+	beq.s	.elf
+	add.w	d1,d1				; grab / repair: over the belt
+	move.w	(a0,d1.w),d0
+	move.w	#132,d1
+	cmp.w	#3,d3
+	bne.s	.bob
+	moveq	#40,d1
+	bra.s	.bob
+.bench	move.w	#262,d0
+	moveq	#80,d1
+	bra.s	.bob
+.elf	move.w	a1_elfx,d0
+	move.w	#A1_ELFY-44,d1
+.bob	move.w	framecnt,d2
+	lsl.w	#3,d2
+	and.w	#510,d2
+	lea	sintab,a0
+	move.w	(a0,d2.w),d2
+	asr.w	#4,d2
+	add.w	d2,d1
+	bra.s	.x
+.none	moveq	#-1,d0
+.x	movem.l	(sp)+,d2-d3/a0
+	rts
+
+; the hint line (second line of the bar) in the first levels
+a1_hint:
+	movem.l	d0-d7/a0-a3,-(sp)
+	cmp.w	#A1_GUIDE_LEVELS,a1_level
+	bhs	.x
+	tst.w	a1_msgt
+	bne	.x
+	bsr	a1_state
+	move.w	d0,d7
+	lsl.w	#8,d7
+	or.b	d2,d7
+	cmp.w	a1_lasthint,d7
+	beq	.x
+	move.w	d7,a1_lasthint
+	lea	linebuf,a1
+	move.w	d1,d6				; belt
+	move.w	d2,d5				; part
+	lsl.w	#2,d0
+	lea	hint_texts,a2
+	move.l	(a2,d0.w),a2			; "GRAB THE ",0 then the rest
+	bsr	.cat
+	cmp.w	#$200,d7
+	bhs.s	.done				; (throw away / repair: no names)
+	move.w	d5,d0
+	bsr	a1_partname
+	move.l	a0,a3
+	exg	a2,a3
+	bsr	.cat
+	exg	a2,a3
+	bsr	.cat				; " FROM THE " / " ON THE BENCH (FIRE)"
+	cmp.w	#$100,d7
+	bhs.s	.done
+	move.w	d6,d0
+	lea	belt_names,a0
+	bsr	nth_string
+	move.l	a0,a3
+	exg	a2,a3
+	bsr	.cat
+	exg	a2,a3
+.tail	bsr	.cat
+.done	clr.b	(a1)
+	moveq	#0,d0
+	moveq	#10,d1
+	moveq	#20,d2
+	moveq	#9,d3
+	bsr	a1_restore
+	lea	linebuf,a0
+	bsr	strlen
+	neg.w	d0
+	add.w	#40,d0
+	asr.w	#1,d0
+	moveq	#11,d1
+	moveq	#2,d2
+	moveq	#-1,d3
+	bsr	text_all
+.x	movem.l	(sp)+,d0-d7/a0-a3
+	rts
+.cat	move.b	(a2)+,(a1)+
+	bne.s	.cat
+	subq.l	#1,a1
+	rts
+
 ; ---------------------------------------------------------------------------
 ; draw everything and show the frame
 ; ---------------------------------------------------------------------------
@@ -995,7 +1153,17 @@ a1_frame:
 	sub.w	a1_jumpy,d1
 	moveq	#0,d2
 	bsr	spr_pair
-	bsr	snow_draw
+	; the Star shows the way (first levels)
+	bsr	a1_guide_pos
+	tst.w	d0
+	bmi.s	.nostar
+	lea	star1,a1
+	btst	#3,framecnt+1
+	beq.s	.st1
+	lea	star2,a1
+.st1	moveq	#1,d2
+	bsr	spr_pair
+.nostar	bsr	snow_draw
 	bsr	spr_end
 	; --- copper
 	bsr	cb_begin
@@ -1083,6 +1251,13 @@ a1t_fixed	dc.b	"FIXED! GOOD JOB!",0
 a1t_done	dc.b	" DONE! +100",0
 a1t_ordok	dc.b	"ORDER COMPLETE! NEXT ORDER!",0
 a1t_wrong	dc.b	"WRONG PART!",0
+a1t_oops	dc.b	"OOPS! NOT THAT ONE - LOOK AT THE BENCH",0
+hint_texts:	dc.l	ht_grab,ht_bring,ht_throw,ht_fix
+ht_grab		dc.b	"GRAB THE ",0," FROM THE ",0," BELT",0
+ht_bring	dc.b	"PUT THE ",0," ON THE BENCH (FIRE)",0,0
+ht_throw	dc.b	"NOT NEEDED! FIRE = THROW IT AWAY",0
+ht_fix		dc.b	"BROKEN BELT! STAND UNDER IT, HIT FIRE",0
+belt_names	dc.b	"WOOD",0,"PAINT",0,"PARTS",0
 a1t_q		dc.b	"?",0
 a1t_ok		dc.b	"+",0
 a1t_order	dc.b	"ORDER ",0
@@ -1123,5 +1298,6 @@ a1_hammer	ds.w	1
 a1_popt		ds.w	1
 a1_poptoy	ds.w	1
 a1_frames	ds.w	1
+a1_lasthint	ds.w	1
 a1_spark	ds.w	4*3
 msgbuf		ds.b	48

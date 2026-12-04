@@ -126,13 +126,13 @@ def outlined(t, f, x, y, fill):
     d.text((x, y), t, font=f, fill=fill)
 outlined('SANTA STRONKIE', f1, 70, 6, (220, 25, 25, 255))
 outlined('ELF RESCUE', f1, 100, 32, (30, 150, 30, 255))
-d.rectangle((0, 238, 319, 255), fill=(10, 10, 40, 230))
-d.text((8, 241), 'LOADING... MERRY CHRISTMAS!', font=f3, fill=(255, 220, 60, 255))
+d.rectangle((0, 238, 319, 255), fill=(4, 4, 12, 255))
 im6.alpha_composite(lay)
-im6.paste(logo, (320 - logo.width - 4, 200), logo)
+im6.paste(logo, (320 - logo.width - 4, 190), logo)
 im6 = im6.convert('RGB')
 lpal = make_palette(im6, 32, fixed=[(1, 1, 3), (15, 15, 15), (13, 2, 2), (2, 9, 2), (15, 13, 4)], seed=6)
 lidx = remap(im6, lpal)
+lidx[238:256, :] = 0                     # the status line: the loader writes there
 save('loading.bin', planes_interleaved(lidx, 5) + pal_words(lpal))
 preview(lidx, lpal, os.path.join(PRE, 'loading.png'))
 

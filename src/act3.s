@@ -71,6 +71,7 @@ act3_play:
 	clr.w	a3_invuln
 	clr.w	a3_throwanim
 	clr.w	a3_msgt
+	clr.w	a3_hintcur
 	clr.w	a3_end
 	clr.w	a3_windt
 	clr.w	a3_wind
@@ -429,7 +430,7 @@ a3_logic:
 	bra.s	.yy
 .yd	addq.w	#1,a3_y
 .yy	; steering with momentum (less grip on ice)
-	moveq	#4,d4				; acceleration
+	moveq	#6,d4				; acceleration
 	moveq	#3,d5				; friction shift
 	bsr	a3_on_ice
 	beq.s	.ni
@@ -447,12 +448,12 @@ a3_logic:
 	move.w	d0,d6
 	asr.w	d5,d6
 	sub.w	d6,d0				; friction
-	cmp.w	#40,d0
+	cmp.w	#56,d0
 	ble.s	.v1
-	moveq	#40,d0
-.v1	cmp.w	#-40,d0
+	moveq	#56,d0
+.v1	cmp.w	#-56,d0
 	bge.s	.v2
-	moveq	#-40,d0
+	moveq	#-56,d0
 .v2	move.w	d0,a3_vx
 	add.w	a3_wind,d0
 	add.w	d0,a3_x
@@ -525,10 +526,10 @@ a3_logic:
 	moveq	#A3_MAXFALL-1,d7
 .fl	tst.w	(a0)
 	beq	.fn
-	addq.w	#2,6(a0)
-	cmp.w	#40,6(a0)
+	addq.w	#3,6(a0)
+	cmp.w	#52,6(a0)
 	ble.s	.fv
-	move.w	#40,6(a0)
+	move.w	#52,6(a0)
 .fv	move.w	6(a0),d0
 	add.w	d0,4(a0)
 	move.w	a3_wind,d0
@@ -584,7 +585,13 @@ a3_logic:
 	bra	.nothrow
 .tnew	subq.w	#1,a3_gifts
 	move.w	#10,a3_throwanim
-	move.w	a3_dir,d0
+	bsr	a3_aim				; throw to the side that wants a present
+	tst.w	d0
+	bmi.s	.tdir
+	add.w	d0,d0
+	subq.w	#1,d0				; 0 -> -1 (left), 1 -> 1 (right)
+	move.w	d0,a3_dir
+.tdir	move.w	a3_dir,d0
 	move.w	d0,(a0)				; -1 / 1 = direction (active)
 	move.w	a3_x,d1
 	lsr.w	#4,d1
@@ -604,7 +611,7 @@ a3_logic:
 	moveq	#A3_MAXTHROW-1,d7
 .tl	move.w	(a0),d0
 	beq	.tn
-	muls.w	#5,d0
+	muls.w	#7,d0
 	add.w	d0,2(a0)
 	move.w	a3_wind,d0
 	add.w	d0,6(a0)
@@ -630,6 +637,7 @@ a3_logic:
 	bne	.over
 .tn	addq.l	#8,a0
 	dbra	d7,.tl
+	bsr	a3_hint
 	; --- the sleigh flies to and fro
 	move.w	a3_t,d0
 	add.w	d0,d0
@@ -652,6 +660,82 @@ a3_logic:
 	bra.s	.x
 .over	moveq	#3,d0
 .x	movem.l	(sp)+,d1-d7/a0-a4
+	rts
+
+
+; which side wants a present at the elf's height? d0 = 0 left, 1 right, -1 none
+; d1 = 1 when the elf is level with its door or chimney (throw now!)
+a3_aim:
+	movem.l	d2-d6/a0-a1,-(sp)
+	move.w	a3_y,d1
+	add.w	#12,d1
+	bsr	a3_screen2world
+	moveq	#-1,d0
+	moveq	#0,d6
+	ext.l	d1
+	bmi.s	.x
+	divu.w	#96,d1
+	cmp.w	a3_nblocks,d1
+	bhs.s	.x
+	move.w	d1,d2				; block
+	swap	d1				; line in the block
+	moveq	#0,d6
+	cmp.w	#30,d1
+	blo.s	.lv
+	cmp.w	#56,d1
+	blo.s	.nl
+.lv	moveq	#1,d6				; level with the door / chimney
+.nl	lea	a3_house,a0
+	add.w	d2,d2
+	moveq	#0,d3
+.s	move.b	(a0,d2.w),d4
+	and.b	#3,d4
+	cmp.b	#1,d4				; wants one, not delivered
+	bne.s	.n
+	move.w	d3,d0
+	bra.s	.x
+.n	addq.w	#1,d2
+	addq.w	#1,d3
+	cmp.w	#2,d3
+	blo.s	.s
+	moveq	#0,d6
+.x	move.w	d6,d1
+	movem.l	(sp)+,d2-d6/a0-a1
+	rts
+
+; "THROW NOW!" hints in the first streets
+a3_hint:
+	movem.l	d0-d2/a0,-(sp)
+	cmp.w	#HINT_STREETS,a3_level
+	bhs.s	.x
+	bsr	a3_aim
+	moveq	#0,d2				; hint: 0 none, 1 left, 2 right
+	tst.w	d0
+	bmi.s	.h
+	tst.w	d1
+	beq.s	.h
+	move.w	d0,d2
+	addq.w	#1,d2
+.h	cmp.w	a3_hintcur,d2
+	beq.s	.x
+	; only replace another hint or an empty line
+	tst.w	a3_hintcur
+	bne.s	.ok
+	tst.w	a3_msgt
+	bne.s	.x
+.ok	move.w	d2,a3_hintcur
+	tst.w	d2
+	bne.s	.show
+	clr.w	a3_msgt
+	bsr	a3_draw_hud
+	bra.s	.x
+.show	lea	a3t_left,a0
+	cmp.w	#1,d2
+	beq.s	.m
+	lea	a3t_right,a0
+.m	bsr	a3_message
+	move.w	#2000,a3_msgt
+.x	movem.l	(sp)+,d0-d2/a0
 	rts
 
 ; screen line d1 -> world line d1
@@ -704,14 +788,19 @@ a3_resolve:
 	add.w	d0,d0
 	add.w	d2,d0
 	lea	(a1,d0.w),a1			; this house's flags
-	cmp.w	#22,d1
+	cmp.w	#30,d1
 	blo.s	.good				; the door
-	cmp.w	#60,d1
+	cmp.w	#56,d1
 	bhs.s	.good				; the chimney / roof
 	; a window!
 	moveq	#SFX_SMASH,d0
 	bsr	sfx_play
-	lea	a3t_window,a0
+	tst.w	a3_level
+	bne.s	.win2
+	lea	a3t_window1,a0			; street 1: no life lost
+	bsr	a3_message
+	bra	.ok
+.win2	lea	a3t_window,a0
 	bsr	a3_hurt
 	bne	.dead
 	bra	.ok
@@ -742,7 +831,12 @@ a3_resolve:
 .wrong	ifne	WRONG_HOUSE_LIFE
 	moveq	#SFX_SMASH,d0
 	bsr	sfx_play
-	lea	a3t_wrong,a0
+	tst.w	a3_level
+	bne.s	.wr2
+	lea	a3t_wrong1,a0
+	bsr	a3_message
+	bra	.ok
+.wr2	lea	a3t_wrong,a0
 	bsr	a3_hurt
 	bne.s	.dead
 	endc
@@ -883,6 +977,7 @@ a3_message:
 	lea	A3_HUD,a1
 	bsr	text_draw
 	move.w	#90,a3_msgt
+	clr.w	a3_hintcur
 	movem.l	(sp)+,d0-d4/a0-a1
 	rts
 
@@ -1198,6 +1293,10 @@ a3t_clear	dc.b	"STREET DONE! WELL DONE!",0
 a3t_wind	dc.b	"WHOOSH! A WIND GUST!",0
 a3t_crash	dc.b	"OUCH! A SNOWMAN!",0
 a3t_window	dc.b	"OOPS! A WINDOW!",0
+a3t_window1	dc.b	"A WINDOW! AIM FOR DOOR OR CHIMNEY",0
+a3t_wrong1	dc.b	"NO STOCKING HERE - NO PRESENT",0
+a3t_left	dc.b	"<<< THROW NOW! (FIRE)",0
+a3t_right	dc.b	"(FIRE) THROW NOW! >>>",0
 a3t_wrong	dc.b	"WRONG HOUSE! NO STOCKING!",0
 a3t_deliv	dc.b	"DELIVERED! MERRY CHRISTMAS!",0
 a3t_hasone	dc.b	"THEY HAVE ONE ALREADY!",0
@@ -1245,6 +1344,7 @@ a3_sx		ds.w	1
 a3_sy		ds.w	1
 a3_osx		ds.w	1
 a3_sdir		ds.w	1
+a3_hintcur	ds.w	1
 a3_fall		ds.w	A3_MAXFALL*4		; active/colour, x, y (1/16), vy
 a3_throw	ds.w	A3_MAXTHROW*4		; dir, x, world line, drift
 a3_order	ds.l	A3_MAXFALL+1
