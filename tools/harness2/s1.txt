@@ -1,0 +1,4 @@
+run 80
+shot t1
+run 40
+shot t2

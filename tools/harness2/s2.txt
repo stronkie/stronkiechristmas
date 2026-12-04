@@ -1,0 +1,10 @@
+run 30
+where
+peek vbcount l
+peek framecnt
+peek fade
+run 30
+where
+peek vbcount l
+peek framecnt
+peek fade

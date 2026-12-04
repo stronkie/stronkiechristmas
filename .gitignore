@@ -1,0 +1,11 @@
+build/disk/
+build/hshots/
+build/preview/
+build/whdload/
+build/*_nointro.adf
+build/test.game
+tools/harness/
+tools/harness2/amiga
+tools/harness2/out/
+__pycache__/
+build/

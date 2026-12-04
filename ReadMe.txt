@@ -1,0 +1,57 @@
+SANTA STRONKIE - ELF RESCUE   V0.9
+Created By Mark Stronks, Stronkie Soft (c) 2026
+
+Christmas Eve at the North Pole. A magical Star wakes a little elf:
+the toys are not made yet! Make the toys in Santa's workshop, check the
+Naughty or Nice list, and chase Santa Stronkie through the town when the
+presents fall out of his sleigh.
+
+REQUIREMENTS
+  Amiga 500, 68000, Kickstart 1.3 - 3.1, 1 MB chip RAM (8372A Agnus),
+  joystick in port 2. Runs from the floppy (no hard disk needed).
+  Also: hard disk install (Install on the disk) and a WHDLoad version.
+
+CONTROLS
+  Joystick port 2, or the cursor keys + SPACE (fire)
+  P = pause    F1 = help    M = music on/off    ESC = back to the title
+
+ACT 1 - THE TOY WORKSHOP (5 levels)
+  Left/Right walk. Fire under a belt grabs a part, fire at the bench puts
+  it on the bench, fire anywhere else throws it away. Up = jump.
+  Every toy needs one WOOD part, one PAINT and one PART. The bench shows
+  what the toy needs. Wrong parts and coal cost a life (or time in the
+  timed levels). Level 5: a belt breaks - stand under it and hit fire.
+
+ACT 2 - NAUGHTY OR NICE (2 days, 10 children each)
+  LEFT = stamp NAUGHTY, RIGHT = stamp NICE, UP = Big Book (rules /
+  record), DOWN = next file.
+  2+ good deeds = NICE, 2+ bad deeds = NAUGHTY, otherwise the letter
+  decides. A forged letter is always NAUGHTY. Watch out for lies and
+  twins! 7 of 10 right to pass, 3 mistakes = try again.
+
+ACT 3 - THE GIFT CHASE (3 streets)
+  The street scrolls down: steer with Left/Right, Up = faster,
+  Down = slower, fire = throw a present to the side you steer.
+  Catch the presents Santa drops. Houses with a stocking want one:
+  hit the door or the chimney, NOT the windows. Mind the wind, the ice
+  and the snowmen. Deliver enough presents to catch up with Santa!
+
+PASSWORDS
+  After every level you get a password. Enter it on the title screen
+  (PASSWORD) to start there. High scores are kept until you switch off.
+
+DEVELOPER MODE
+  CTRL + ALT + D on the title (shows DEV). Then 1/2/3 = start Act 1/2/3,
+  N during a level = skip it. No lives lost, no scores recorded.
+
+MUSIC
+  Jingle Bells, Silent Night, We Wish You a Merry Christmas, Deck the
+  Halls, God Rest Ye Merry Gentlemen, Joy to the World (classic carols).
+  Boot intro music "intro numma" by Animal / Superior Art Creations.
+
+CHANGELOG
+  V0.9 (04.12.2026) - first version: title, story scenes with Mark's
+       pictures, 3 acts (workshop, naughty or nice, gift chase),
+       passwords, high scores, pause, help, game over and win screens,
+       loading screen, Stronkie Soft boot intro, free demo, hard disk
+       installer and WHDLoad version.

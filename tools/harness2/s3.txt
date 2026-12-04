@@ -1,0 +1,4 @@
+run 60
+dumpw copbufA 120
+dumpw copbufB 40
+peek cop_front l
