@@ -113,6 +113,7 @@ _start:	lea	_resload(pc),a1
 	jsr	resload_Relocate(a2)
 	lea	CmdLine(pc),a0
 	moveq	#1,d0
+	move.w	#$2000,sr			; interrupts on (the game uses the VBL + keyboard interrupts)
 	jsr	PROGRAM
 	; the game has ended: quit
 	pea	TDREASON_OK

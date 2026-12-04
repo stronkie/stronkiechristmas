@@ -18,10 +18,31 @@ NAME = 'SANTA STRONKIE - ELF RESCUE'
 CRED = 'Created By Mark Stronks, Stronkie Soft (c) 2026'
 REQ = 'Amiga 500 - 68000 - Kickstart 1.3-3.1 - 1 MB chip RAM - joystick in port 2'
 
+def pic8():
+    from PIL import Image
+    p = '/tmp/pic8_noheader.png'
+    if not os.path.exists(p):
+        im = Image.open(SRC(8)).convert('RGB'); im = im.crop((0, 90, im.width, im.height)); im.save(p)
+    return p
+
+def outlined(c, x, y, txt, font, size, fill, centre=True):
+    w = c.stringWidth(txt, font, size); x0 = x - w / 2 if centre else x
+    o = size * 0.06
+    c.setFont(font, size); c.setFillColor(white)
+    for dx in (-o, 0, o):
+        for dy in (-o, 0, o):
+            if dx or dy: c.drawString(x0 + dx, y + dy, txt)
+    c.setFillColor(fill); c.drawString(x0, y, txt)
+
 def img(c, path, x, y, w, h):
     from PIL import Image
+    import io
     im = Image.open(path).convert('RGB')
-    c.drawImage(ImageReader(im), x, y, w, h)
+    mx = 1400
+    if im.width > mx:
+        im = im.resize((mx, int(im.height * mx / im.width)), Image.LANCZOS)
+    buf = io.BytesIO(); im.save(buf, 'JPEG', quality=88); buf.seek(0)
+    c.drawImage(ImageReader(buf), x, y, w, h)
 
 def text_block(c, x, y, lines, size=9, lead=12, font='Helvetica', color=None):
     c.setFont(font, size)
@@ -38,9 +59,9 @@ def text_block(c, x, y, lines, size=9, lead=12, font='Helvetica', color=None):
 W, H = A5
 c = canvas.Canvas(os.path.join(OUT, 'SantaStronkie_Manual.pdf'), pagesize=A5)
 c.setFillColor(NAVY); c.rect(0, 0, W, H, fill=1, stroke=0)
-img(c, SRC(8), 0, H * 0.42, W, W * 2 / 3)
-c.setFillColor(RED); c.setFont('Helvetica-Bold', 26); c.drawCentredString(W / 2, H - 40, 'SANTA STRONKIE')
-c.setFillColor(HexColor('#3fbf4f')); c.setFont('Helvetica-Bold', 20); c.drawCentredString(W / 2, H - 66, 'ELF RESCUE')
+img(c, pic8(), 0, H * 0.42, W, W * 2 / 3)
+outlined(c, W / 2, H - 40, 'SANTA STRONKIE', 'Helvetica-Bold', 26, RED)
+outlined(c, W / 2, H - 66, 'ELF RESCUE', 'Helvetica-Bold', 20, GREEN)
 c.setFillColor(white); c.setFont('Helvetica-Bold', 14); c.drawCentredString(W / 2, 150, 'INSTRUCTION MANUAL')
 c.setFont('Helvetica', 9); c.drawCentredString(W / 2, 132, 'Version %s' % VER); c.drawCentredString(W / 2, 40, CRED)
 c.drawImage(LOGO, W / 2 - 79, 60, 158, 44, mask='auto'); c.showPage()
@@ -97,10 +118,11 @@ c.saveState(); c.translate(x0 + bw + sp / 2 + 4 * mm, y0 + bh / 2); c.rotate(90)
 c.setFillColor(GOLD); c.setFont('Helvetica-Bold', 18); c.drawCentredString(0, 0, NAME); c.restoreState()
 # front (right)
 fx = x0 + bw + sp
-img(c, SRC(8), fx, y0 + 40 * mm, bw, bw * 2 / 3 * 1.6 if False else bh - 80 * mm)
-c.setFillColor(RED); c.setFont('Helvetica-Bold', 40); c.drawCentredString(fx + bw / 2, y0 + bh - 30 * mm, 'SANTA STRONKIE')
-c.setFillColor(HexColor('#3fbf4f')); c.setFont('Helvetica-Bold', 30); c.drawCentredString(fx + bw / 2, y0 + bh - 45 * mm, 'ELF RESCUE')
-c.drawImage(LOGO, fx + bw / 2 - 40 * mm, y0 + 10 * mm, 80 * mm, 22 * mm, mask='auto')
+ph = bw / (1920 / 1190)
+img(c, pic8(), fx, y0 + 38 * mm, bw, ph)
+outlined(c, fx + bw / 2, y0 + bh - 27 * mm, 'SANTA STRONKIE', 'Helvetica-Bold', 40, RED)
+outlined(c, fx + bw / 2, y0 + bh - 43 * mm, 'ELF RESCUE', 'Helvetica-Bold', 30, GREEN)
+c.drawImage(LOGO, fx + bw / 2 - 40 * mm, y0 + 12 * mm, 80 * mm, 22 * mm, mask='auto')
 c.setFillColor(white); c.setFont('Helvetica', 10); c.drawCentredString(fx + bw / 2, y0 + 5 * mm, 'AMIGA 500  -  ' + CRED)
 c.save()
 
@@ -111,7 +133,7 @@ lw, lh = 70 * mm, 60 * mm
 for i in range(6):
     x = 25 * mm + (i % 2) * (lw + 10 * mm); y = H - 30 * mm - (i // 2 + 1) * (lh + 15 * mm)
     c.setFillColor(NAVY); c.rect(x, y, lw, lh, fill=1, stroke=1)
-    img(c, SRC(8), x + 2 * mm, y + 16 * mm, lw - 4 * mm, lh - 30 * mm)
+    img(c, pic8(), x + 2 * mm, y + 16 * mm, lw - 4 * mm, lh - 30 * mm)
     c.setFillColor(RED); c.setFont('Helvetica-Bold', 13); c.drawCentredString(x + lw / 2, y + lh - 9 * mm, 'SANTA STRONKIE')
     c.setFillColor(white); c.setFont('Helvetica-Bold', 9)
     c.drawCentredString(x + lw / 2, y + 9 * mm, 'ELF RESCUE  V%s%s' % (VER, '  DEMO' if i >= 4 else ''))

@@ -51,6 +51,7 @@ static void upd_irq(void) {
 		if (rd32(0x6c) && (intreq & intena & 0x0070)) lv = 3;
 		else if (rd32(0x68) && (intena & 0x0008) && (cia_icr & 8)) lv = 2;
 	}
+	if (getenv("IRQDBG")) fprintf(stderr,"irq ena=%x req=%x v6c=%x lv=%d sr=%x\n",intena,intreq,rd32(0x6c),lv,m68k_get_reg(NULL,M68K_REG_SR));
 	if (lv != curirq) { curirq = lv; m68k_set_irq(lv); }
 }
 /* Paula, for recording what the music player does */
@@ -253,6 +254,30 @@ static void resload_call(uint32_t off) {
 		fseek(f, d1, SEEK_SET);
 		for (uint32_t k = 0; k < d0; k++) { int c = fgetc(f); if (c == EOF) break; uint8_t *p = memptr(a1 + k); if (!p) { err("resload load outside RAM %06x%s", a1 + k, 0); break; } *p = c; res++; }
 		fclose(f); break;
+	case 8: readstr(a0, nm, 128); hostpath(nm, hp);       /* LoadFile a1 dest -> d0 size */
+		f = fopen(hp, "rb"); if (!f) { err("resload_LoadFile: no %s%s", nm, 0); break; }
+		{ int c; while ((c = fgetc(f)) != EOF) { uint8_t *p = memptr(a1 + res); if (!p) { err("resload load outside RAM %06x%s", a1 + res, 0); break; } *p = c; res++; } }
+		fclose(f); fprintf(stderr, "   resload_LoadFile %s -> %u bytes at %06x\n", nm, res, a1); break;
+	case 80: {                                            /* Relocate a0 = hunk file in memory: hunks placed one after another (8-aligned) */
+		uint32_t len = 0x80000; static uint8_t cp[0x80000]; for (uint32_t k = 0; k < len && memptr(a0 + k); k++) cp[k] = *memptr(a0 + k);
+		#define RL(o) ((cp[o] << 24) | (cp[(o) + 1] << 16) | (cp[(o) + 2] << 8) | cp[(o) + 3])
+		if (RL(0) != 0x3f3) { err("resload_Relocate: not a hunk file at %06x%s", a0, 0); break; }
+		uint32_t o = 4; while (RL(o)) o += 4 + RL(o) * 4; o += 4;   /* resident names */
+		uint32_t first = RL(o + 4), last = RL(o + 8); o += 12;
+		uint32_t nh = last - first + 1, base[64], size[64], at = a0; if (nh > 64) { err("too many hunks %d%s", nh, 0); break; }
+		for (uint32_t h = 0; h < nh; h++) { size[h] = (RL(o) & 0x3fffffff) * 4; o += 4; base[h] = at; at += (size[h] + 7) & ~7; }
+		for (uint32_t k = a0; k < at; k++) { uint8_t *p = memptr(k); if (p) *p = 0; }
+		int h = -1;
+		while (o + 4 <= len) {
+			uint32_t t = RL(o) & 0x3fffffff; o += 4;
+			if (t == 0x3e9 || t == 0x3ea) { uint32_t w = RL(o); o += 4; h++; for (uint32_t k = 0; k < w * 4; k++) *memptr(base[h] + k) = cp[o + k]; o += w * 4; }
+			else if (t == 0x3eb) { o += 4; h++; }
+			else if (t == 0x3ec) { for (;;) { uint32_t c = RL(o); o += 4; if (!c) break; uint32_t th = RL(o); o += 4; for (uint32_t k = 0; k < c; k++) { uint32_t off = RL(o); o += 4; wr32(base[h] + off, rd32(base[h] + off) + base[th]); } } }
+			else if (t == 0x3f0) { for (;;) { uint32_t c = RL(o); o += 4; if (!c) break; o += c * 4 + 4; } }
+			else if (t == 0x3f2) { if (h + 1 >= (int)nh) break; }
+			else { err("resload_Relocate: hunk type %x%s", t, 0); break; }
+		}
+		res = at - a0; fprintf(stderr, "   resload_Relocate %d hunks at %06x, %u bytes\n", nh, a0, res); break; }
 	default: err("resload offset %d not emulated%s", off, 0);
 	}
 	m68k_set_reg(M68K_REG_D0, res);
@@ -661,7 +686,7 @@ static void shot(const char *name) {
 	FILE *f = fopen(fn, "wb"); fprintf(f, "P6\n320 256\n255\n");
 	for (int y = 0; y < 256; y++) for (int x = 0; x < 320; x++) { uint32_t c = frame_rgb[y][x]; fputc(c >> 16, f); fputc(c >> 8, f); fputc(c, f); }
 	fclose(f);
-	fprintf(stderr, "   shot %s\n", name);
+	fprintf(stderr, "   shot %s cop1lc=%x dmacon=%x\n", name, cop1lc, dmacon);
 }
 
 /* ---------- running ---------- */
