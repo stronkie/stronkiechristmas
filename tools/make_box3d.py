@@ -8,10 +8,12 @@ subprocess.run(['pdftoppm', '-r', '150', '-png', '-singlefile', pdf, '/tmp/box15
 im = Image.open('/tmp/box150.png').convert('RGB')
 mm = 150 / 25.4
 W, H = im.size
-bw, bh, sp = 190 * mm, 250 * mm, 30 * mm
-x0 = (W - 2 * bw - sp) / 2; y0 = (H - bh) / 2
-front = im.crop((int(x0 + bw + sp), int(y0), int(x0 + 2 * bw + sp), int(y0 + bh)))
-spine = im.crop((int(x0 + bw), int(y0), int(x0 + bw + sp), int(y0 + bh)))
+bw, bh, sp, gl, tk = 150 * mm, 195 * mm, 30 * mm, 12 * mm, 15 * mm   # same net as make_print.py
+x0 = (W - (gl + 2 * bw + 2 * sp)) / 2; xa = x0 + gl
+y0 = (H - (bh + 2 * sp + 2 * tk)) / 2 + sp + tk      # body bottom (PDF y)
+yi = H - (y0 + bh)                                   # image y of body top
+front = im.crop((int(xa + bw + sp), int(yi), int(xa + 2 * bw + sp), int(yi + bh)))
+spine = im.crop((int(xa + bw), int(yi), int(xa + bw + sp), int(yi + bh)))
 def coeffs(src, dst):
     A = []; B = []
     for (x, y), (u, v) in zip(dst, src):

@@ -16,7 +16,12 @@ LOGO = os.path.join(TK, 'art', 'stronkiesoft_logo.png')
 RED, GREEN, NAVY, GOLD = HexColor('#c8102e'), HexColor('#1f7a2e'), HexColor('#121735'), HexColor('#f2c230')
 NAME = 'SANTA STRONKIE - ELF RESCUE'
 CRED = 'Created By Mark Stronks, Stronkie Soft (c) 2026'
-REQ = 'Amiga 500 - 68000 - Kickstart 1.3-3.1 - 1 MB chip RAM - joystick in port 2'
+REQ = 'Amiga 500 - 68000 - 1 MB chip RAM - Kickstart 3.1 - joystick in port 2'
+REQ_LINES = ['#MINIMUM SYSTEM REQUIREMENTS', 'Floppy disk version:', '- Amiga 500 or any later Amiga, 68000 CPU (7 MHz)',
+  '- 1 MB chip RAM (512K + trapdoor, 8372A Agnus)', '- Kickstart 3.1 (tested); 1.3 / 2.0 not tested yet',
+  '- 1 floppy drive, joystick in port 2 (or keyboard)', '- PAL display', '',
+  'Hard disk / CF card version:', '- Hard drive or CF card with Workbench 3.1', '- WHDLoad installed (for the WHDLoad version)',
+  '- 1 MB chip RAM, joystick in port 2']
 
 def pic8():
     from PIL import Image
@@ -66,6 +71,7 @@ c.setFillColor(white); c.setFont('Helvetica-Bold', 14); c.drawCentredString(W / 
 c.setFont('Helvetica', 9); c.drawCentredString(W / 2, 132, 'Version %s' % VER); c.drawCentredString(W / 2, 40, CRED)
 c.drawImage(LOGO, W / 2 - 79, 60, 158, 44, mask='auto'); c.showPage()
 pages = [
+ (REQ_LINES + ['', '#WHAT IS IN THE BOX', '- 1 game disk (Santa Stronkie - Elf Rescue V%s)' % VER, '- this manual'], SH('06_password.png')),
  (['#THE STORY', 'Christmas Eve at the North Pole. In Christmas Town', 'the snow is falling and the wind is blowing.',
    'A magical sparkling Star comes down from the sky to', 'a little sleeping elf. It wakes him up and guides',
    'him to the Workshop: the toys are not made yet!', 'After making the toys he must check the Naughty or',
@@ -87,7 +93,7 @@ pages = [
    'or the chimney - NOT the windows. Houses without a', 'stocking want none. Street 2: wind gusts.', 'Street 3: ice and snowmen. Deliver enough presents',
    'to catch up with Santa!'], SH('05_act3_gift_chase.png')),
  (['#PASSWORDS AND HIGH SCORES', 'After every level you get a password. Choose', 'PASSWORD on the title to start there. The high scores',
-   'are kept until you switch off. Extra life every 10000.', '', '#REQUIREMENTS', REQ, '', '#CREDITS', 'Game, code and design: Mark Stronks, Stronkie Soft',
+   'are kept until you switch off. Extra life every 10000.', '', '#CREDITS', 'Game, code and design: Mark Stronks, Stronkie Soft',
    'Music: classic Christmas carols (public domain)', 'Boot intro music: "intro numma" by Animal / SAC', '', 'Merry Christmas!'], SH('01_title.png')),
 ]
 for lines, shot in pages:
@@ -98,45 +104,110 @@ for lines, shot in pages:
     c.showPage()
 c.save()
 
-# ---------------- box (A3 landscape: front, spine, back)
+# ---------------- fold-up box (A3 landscape net, reverse tuck end)
+# Finished box 150 x 195 x 30 mm. Print at 100% (actual size) on A3 card.
 W, H = landscape(A3)
 c = canvas.Canvas(os.path.join(OUT, 'SantaStronkie_Box.pdf'), pagesize=(W, H))
-bw, bh, sp = 190 * mm, 250 * mm, 30 * mm
-x0 = (W - 2 * bw - sp) / 2; y0 = (H - bh) / 2
-c.setFillColor(NAVY); c.rect(x0, y0, 2 * bw + sp, bh, fill=1, stroke=1)
-# back (left)
-img(c, SRC(1), x0 + 10 * mm, y0 + bh - 120 * mm, bw - 20 * mm, (bw - 20 * mm) * 0.6)
-c.setFillColor(white)
-text_block(c, x0 + 12 * mm, y0 + 110 * mm, ['Make the toys in Santa\'s workshop, check the Naughty or', 'Nice list twice and chase Santa Stronkie through the',
-  'snowy town to deliver the lost presents!', '', '- 3 acts, 10 levels, story scenes', '- Christmas carols, falling snow, passwords',
-  '- Floppy, hard disk and WHDLoad', '', REQ], 11, 15, color=white)
-img(c, SH('03_act1_workshop.png'), x0 + 12 * mm, y0 + 12 * mm, 52 * mm, 42 * mm)
-img(c, SH('04_act2_naughty_or_nice.png'), x0 + 69 * mm, y0 + 12 * mm, 52 * mm, 42 * mm)
-img(c, SH('05_act3_gift_chase.png'), x0 + 126 * mm, y0 + 12 * mm, 52 * mm, 42 * mm)
-# spine
-c.saveState(); c.translate(x0 + bw + sp / 2 + 4 * mm, y0 + bh / 2); c.rotate(90)
-c.setFillColor(GOLD); c.setFont('Helvetica-Bold', 18); c.drawCentredString(0, 0, NAME); c.restoreState()
-# front (right)
-fx = x0 + bw + sp
-ph = bw / (1920 / 1190)
-img(c, pic8(), fx, y0 + 38 * mm, bw, ph)
-outlined(c, fx + bw / 2, y0 + bh - 27 * mm, 'SANTA STRONKIE', 'Helvetica-Bold', 40, RED)
-outlined(c, fx + bw / 2, y0 + bh - 43 * mm, 'ELF RESCUE', 'Helvetica-Bold', 30, GREEN)
-c.drawImage(LOGO, fx + bw / 2 - 40 * mm, y0 + 12 * mm, 80 * mm, 22 * mm, mask='auto')
-c.setFillColor(white); c.setFont('Helvetica', 10); c.drawCentredString(fx + bw / 2, y0 + 5 * mm, 'AMIGA 500  -  ' + CRED)
+BW, BH, BD, GL, TK_ = 150 * mm, 195 * mm, 30 * mm, 12 * mm, 15 * mm
+FL = 25 * mm                                   # dust flap height
+x0 = (W - (GL + 2 * BW + 2 * BD)) / 2
+xa = x0 + GL; xb = xa + BW; xc = xb + BD; xd = xc + BW; xe = xd + BD
+yb = (H - (BH + 2 * BD + 2 * TK_)) / 2 + TK_ + BD; yt = yb + BH
+
+def panel(x, y, w, h, col=NAVY):
+    c.setFillColor(col); c.rect(x, y, w, h, fill=1, stroke=0)
+
+def poly(pts, col=NAVY):
+    c.setFillColor(col); pth = c.beginPath(); pth.moveTo(*pts[0])
+    for q in pts[1:]: pth.lineTo(*q)
+    pth.close(); c.drawPath(pth, fill=1, stroke=0)
+
+# --- fills
+panel(xa, yb, BW, BH); panel(xb, yb, BD, BH, RED); panel(xc, yb, BW, BH); panel(xd, yb, BD, BH, RED)
+panel(xc, yt, BW, BD, GREEN); panel(xa, yb - BD, BW, BD, GREEN)                 # top (front) / bottom (back)
+tuck_t = [(xc + 3 * mm, yt + BD + TK_), (xd - 3 * mm, yt + BD + TK_), (xd, yt + BD), (xc, yt + BD)]
+tuck_b = [(xa, yb - BD), (xb, yb - BD), (xb - 3 * mm, yb - BD - TK_), (xa + 3 * mm, yb - BD - TK_)]
+poly(tuck_t, GREEN); poly(tuck_b, GREEN)
+flaps = []
+for sx in (xb, xd):
+    flaps.append([(sx, yt), (sx + BD, yt), (sx + BD - 4 * mm, yt + FL), (sx + 2 * mm, yt + FL)])
+    flaps.append([(sx, yb), (sx + 2 * mm, yb - FL), (sx + BD - 4 * mm, yb - FL), (sx + BD, yb)])
+for f in flaps: poly(f, RED)
+glue = [(xa, yb), (xa, yt), (x0, yt - 8 * mm), (x0, yb + 8 * mm)]
+poly(glue, HexColor('#dddddd'))
+c.setFillColor(HexColor('#777777')); c.setFont('Helvetica', 6)
+c.saveState(); c.translate(x0 + GL / 2 + 2, yb + BH / 2); c.rotate(90); c.drawCentredString(0, 0, 'GLUE'); c.restoreState()
+
+# --- front
+img(c, pic8(), xc, yb + 38 * mm, BW, BW / (1920 / 1190))
+outlined(c, xc + BW / 2, yt - 24 * mm, 'SANTA STRONKIE', 'Helvetica-Bold', 30, RED)
+outlined(c, xc + BW / 2, yt - 37 * mm, 'ELF RESCUE', 'Helvetica-Bold', 22, GREEN)
+c.drawImage(LOGO, xc + BW / 2 - 32 * mm, yb + 13 * mm, 64 * mm, 18 * mm, mask='auto')
+c.setFillColor(white); c.setFont('Helvetica', 8); c.drawCentredString(xc + BW / 2, yb + 6 * mm, 'AMIGA 500  -  ' + CRED)
+
+# --- back
+img(c, SRC(1), xa + 8 * mm, yt - 68 * mm, BW - 16 * mm, 60 * mm)
+yy = text_block(c, xa + 9 * mm, yt - 76 * mm, ["Make the toys in Santa's workshop, check the Naughty", 'or Nice list twice and chase Santa Stronkie through',
+  'the snowy town to deliver the lost presents!', '- 3 acts, 10 levels, story scenes, step-by-step help', '- Christmas carols, falling snow, passwords',
+  '- Floppy, hard disk and WHDLoad'], 8, 10, color=white)
+c.setFillColor(HexColor('#0b0f26')); c.roundRect(xa + 6 * mm, yb + 36 * mm, BW - 12 * mm, yy - yb - 36 * mm + 2, 6, fill=1, stroke=0)
+c.setStrokeColor(GOLD); c.setLineWidth(1); c.roundRect(xa + 6 * mm, yb + 36 * mm, BW - 12 * mm, yy - yb - 36 * mm + 2, 6, fill=0, stroke=1)
+ry = yy - 10
+c.setFillColor(GOLD); c.setFont('Helvetica-Bold', 10); c.drawString(xa + 10 * mm, ry, 'MINIMUM SYSTEM REQUIREMENTS'); ry -= 14
+c.setFont('Helvetica', 7)
+for l in REQ_LINES[1:]:
+    if l.endswith(':'): c.setFillColor(GOLD); c.setFont('Helvetica-Bold', 8.5)
+    else: c.setFillColor(white); c.setFont('Helvetica', 8.5)
+    if l: c.drawString(xa + 10 * mm, ry, l)
+    ry -= 11 if l else 6
+for k, n in enumerate(('03_act1_workshop.png', '04_act2_naughty_or_nice.png', '05_act3_gift_chase.png')):
+    img(c, SH(n), xa + 6 * mm + k * 47 * mm, yb + 5 * mm, 44 * mm, 28 * mm)
+
+# --- sides (spines), top and bottom
+for sx in (xb, xd):
+    c.saveState(); c.translate(sx + BD / 2 + 4, yb + BH / 2); c.rotate(90)
+    c.setFillColor(white); c.setFont('Helvetica-Bold', 16); c.drawCentredString(0, 0, NAME)
+    c.setFont('Helvetica', 7); c.drawCentredString(0, -10, 'STRONKIE SOFT  -  AMIGA 500'); c.restoreState()
+c.setFillColor(white); c.setFont('Helvetica-Bold', 13); c.drawCentredString(xc + BW / 2, yt + BD / 2 - 2, NAME)
+c.setFont('Helvetica-Bold', 10); c.drawCentredString(xa + BW / 2, yb - BD / 2 - 3, 'STRONKIE SOFT  -  AMIGA 500  -  V' + VER)
+
+# --- cut lines (solid) and fold lines (dashed)
+c.setStrokeColor(HexColor('#000000')); c.setLineWidth(0.6); c.setDash()
+outline = [(x0, yb + 8 * mm), (xa, yb), tuck_b[0], tuck_b[3], tuck_b[2], tuck_b[1], (xb, yb),
+           flaps[1][1], flaps[1][2], (xc, yb), (xd, yb), flaps[3][1], flaps[3][2], (xe, yb), (xe, yt),
+           flaps[2][2], flaps[2][3], (xd, yt), tuck_t[2], tuck_t[1], tuck_t[0], tuck_t[3], (xc, yt),
+           flaps[0][2], flaps[0][3], (xb, yt), (xa, yt), (x0, yt - 8 * mm)]
+pth = c.beginPath(); pth.moveTo(*outline[0])
+for q in outline[1:]: pth.lineTo(*q)
+pth.close(); c.drawPath(pth, fill=0, stroke=1)
+c.setDash(4, 3); c.setStrokeColor(HexColor('#444444')); c.setLineWidth(0.5)
+for (p1, p2) in [((xa, yb), (xa, yt)), ((xb, yb), (xb, yt)), ((xc, yb), (xc, yt)), ((xd, yb), (xd, yt)),
+                 ((xc, yt), (xd, yt)), ((xc, yt + BD), (xd, yt + BD)), ((xa, yb), (xb, yb)), ((xa, yb - BD), (xb, yb - BD)),
+                 ((xb, yt), (xc, yt)), ((xd, yt), (xe, yt)), ((xb, yb), (xc, yb)), ((xd, yb), (xe, yb))]:
+    c.line(p1[0], p1[1], p2[0], p2[1])
+c.setDash()
+# instructions in the free corner above the back panel
+c.setFillColor(HexColor('#222222')); c.setFont('Helvetica-Bold', 9)
+iy = yt + 40 * mm
+c.drawString(xa, iy, 'SANTA STRONKIE - FOLD-UP BOX (150 x 195 x 30 mm)'); c.setFont('Helvetica', 7.5)
+for l in ['Print at 100% / actual size on A3 card (no "fit to page").', 'Cut along the solid lines, fold along the dashed lines.',
+          'Glue the grey tab inside the right side panel.', 'Tuck in the dust flaps, then close the top and bottom lids.']:
+    iy -= 10; c.drawString(xa, iy, l)
 c.save()
 
-# ---------------- disk labels (A4, 6 labels)
+# ---------------- disk labels (A4: one game label, one demo label, with cut lines)
 W, H = A4
 c = canvas.Canvas(os.path.join(OUT, 'SantaStronkie_DiskLabels.pdf'), pagesize=A4)
-lw, lh = 70 * mm, 60 * mm
-for i in range(6):
-    x = 25 * mm + (i % 2) * (lw + 10 * mm); y = H - 30 * mm - (i // 2 + 1) * (lh + 15 * mm)
-    c.setFillColor(NAVY); c.rect(x, y, lw, lh, fill=1, stroke=1)
-    img(c, pic8(), x + 2 * mm, y + 16 * mm, lw - 4 * mm, lh - 30 * mm)
-    c.setFillColor(RED); c.setFont('Helvetica-Bold', 13); c.drawCentredString(x + lw / 2, y + lh - 9 * mm, 'SANTA STRONKIE')
-    c.setFillColor(white); c.setFont('Helvetica-Bold', 9)
-    c.drawCentredString(x + lw / 2, y + 9 * mm, 'ELF RESCUE  V%s%s' % (VER, '  DEMO' if i >= 4 else ''))
-    c.setFont('Helvetica', 6); c.drawCentredString(x + lw / 2, y + 4 * mm, CRED)
+lw, lh = 70 * mm, 54 * mm                       # fits a 3.5" floppy label area
+c.setFillColor(HexColor('#222222')); c.setFont('Helvetica-Bold', 11); c.drawString(25 * mm, H - 22 * mm, 'SANTA STRONKIE - DISK LABELS')
+c.setFont('Helvetica', 8); c.drawString(25 * mm, H - 28 * mm, 'Print at 100% / actual size. Cut along the lines (70 x 54 mm) and stick the label on the disk.')
+for i, (title, sub) in enumerate((('GAME DISK', 'V%s' % VER), ('FREE DEMO', 'V%s DEMO' % VER))):
+    x = 25 * mm + i * (lw + 15 * mm); y = H - 45 * mm - lh
+    c.setFillColor(NAVY); c.rect(x, y, lw, lh, fill=1, stroke=0)
+    img(c, pic8(), x + 2 * mm, y + 14 * mm, lw - 4 * mm, lh - 26 * mm)
+    c.setFillColor(RED); c.setFont('Helvetica-Bold', 12); c.drawCentredString(x + lw / 2, y + lh - 8 * mm, 'SANTA STRONKIE')
+    c.setFillColor(GOLD); c.setFont('Helvetica-Bold', 8.5); c.drawCentredString(x + lw / 2, y + 8 * mm, 'ELF RESCUE  -  %s  -  %s' % (title, sub))
+    c.setFillColor(white); c.setFont('Helvetica', 5.5); c.drawCentredString(x + lw / 2, y + 3.5 * mm, CRED)
+    c.setStrokeColor(HexColor('#000000')); c.setLineWidth(0.4); c.setDash(3, 2); c.rect(x, y, lw, lh, fill=0, stroke=1); c.setDash()
 c.save()
 print('print kit done')
