@@ -125,8 +125,9 @@ Change a picture: put it in art/source and run the build. Draw sprites: edit too
   (the little elf next to the speech line is a sprite).
 - Act 3: "dark houses" are not drawn darker; houses without a stocking simply want no present.
 
-## Not yet on itch
-V0.96 (itch has V0.95; the Sunday update publishes V0.96).
+## On itch
+V0.96 published on 05.12.2026 (paid full game + WHDLoad + hard drive zip, free demo, manual, box, labels;
+devlog "Santa Stronkie V0.96 - a real Christmas feeling"). On the beta CF card since 05.12.2026.
 
 ## Changelog
 - **V0.96** (05.12.2026): Christmas feeling - ho ho ho + sleigh bells loop (Act 3, sleigh scenes), Christmas sound
