@@ -495,3 +495,81 @@ TOYS = {
     "................"],
 }
 TOYS['doll'] = [r.replace(' ', 'k') for r in TOYS['doll']]
+
+# ---- V0.96: breath clouds (Act 3), chimney smoke puffs (sprites) ----
+def with_breath(rows):
+    r = [list(x) for x in rows]
+    for y, x, c in ((8, 14, 'p'), (9, 14, 'W'), (9, 15, 'p'), (10, 13, 'p'), (10, 14, 'W'), (10, 15, 'W'), (11, 13, 'W'), (11, 14, 'p')):
+        if r[y][x] == '.':
+            r[y][x] = c
+    return [''.join(x) for x in r]
+SLED_FRAMES['sled1b'] = with_breath(SLED_FRAMES['sled1'])
+SLED_FRAMES['sled2b'] = with_breath(SLED_FRAMES['sled2'])
+PUFF_BIG = [
+    "................",
+    ".....eeee.......",
+    "...eepppppe.....",
+    "..epppWWppppe...",
+    ".eppWWWWWpppe...",
+    ".eppWWWWWWppe...",
+    "..epppWWppppe...",
+    "...eepppppee....",
+    ".....eeeee......",
+    "................",
+]
+PUFF_SMALL = [
+    "................",
+    "......eee.......",
+    ".....epppe......",
+    ".....epWpe......",
+    "......eee.......",
+    "................",
+]
+OTHER['puff_big'] = PUFF_BIG
+OTHER['puff_small'] = PUFF_SMALL
+
+# ---- V0.96: Advent calendar icons (16x16, Act 1 palette letters, drawn 2x) ----
+CAL_ICONS = {
+ 'tree': [".......y........", "......yyy.......", ".......G........", "......GgG.......", ".....GgrgG......",
+          "....GgggggG.....", ".....GgygG......", "....GgggggrG....", "...GgugggggG....", "..GgggggyggggG..",
+          "...GgrgggggG....", "..GggggguggggG..", ".GgygggggggrggG.", "......DbD.......", "......DbD.......", "....DDDDDDD....."],
+ 'candle': [".......o........", "......oyo.......", "......oyo.......", ".......y........", ".......k........",
+            "......wEw.......", "......wwE.......", "......wwE.......", "......wwE.......", "......wwE.......",
+            "......wwE.......", "......wwE.......", "....GgwwEgG.....", "...rGgggggGr....", "....RDDDDDR.....", "................"],
+ 'bell': [".......kk.......", "......kyyk......", ".....kyyyyk.....", "....kyywyyyk....", "....kyywyyyk....",
+          "....kyyyyyyk....", "...kyyyyyyyyk...", "...kyyyyyyyyk...", "..kyyyyyyyyyyk..", ".kkkkkkkkkkkkkk.",
+          "......kyyk......", ".......kk.......", "...gG.....Gg....", "..gGrG...GrGg...", "...G.......G....", "................"],
+ 'candycane': [".....wwrrw......", "....rr...wr.....", "...ww.....rw....", "...rr.....ww....", "...w.......r....",
+               "..........wr....", "..........rw....", "..........ww....", "..........rr....", "..........wr....",
+               "..........rw....", "..........ww....", "..........rr....", "..........wr....", "..........rw....", "..........ww...."],
+ 'mitten': ["................", ".....kkkkk......", "....krrrrrk.....", "...krrrrrrrk....", "...krrrrrrrk.kk.",
+            "...krrrrrrrkkrk.", "...krrrrrrrrrrk.", "...krrwrrwrrrk..", "...krrrrrrrrk...", "...krrwrrwrrk...",
+            "...krrrrrrrrk...", "...kwwwwwwwwk...", "...kwEwEwEwEk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................"],
+ 'holly': ["................", "...GG.....GG....", "..GggG...GggG...", ".GgggGG.GGgggG..", "GgggggGGGgggggG.",
+           ".GgggggGgggggG..", "..GgggrrrggggG..", "...Ggrrwrrgg....", "....GrrrrrG.....", "...GgrrrrrgG....",
+           "..GgggrrrgggG...", ".GgggG...GgggG..", "GggGG.....GGggG.", ".GG.........GG..", "................", "................"],
+ 'ginger': ["......kkkk......", ".....kBBBBk.....", ".....kBkBkB.....", ".....kBBBBk.....", "......kwwk......",
+            "..kkkkBBBBkkkk..", ".kBwBBBrBBBBwBk.", ".kBBkkBBBkkBBBk.", "..kk.kBrBk.kk...", ".....kBBBBk.....",
+            ".....kBBBBBk....", "....kBBkkBBk....", "....kBk..kBk....", "...kwBk..kBwk...", "...kkk....kkk...", "................"],
+ 'ornament': [".......yy.......", "......kyyk......", ".......kk.......", ".....kkkkkk.....", "....kuuuuuuk....",
+              "...kuwuuuuuuk...", "..kuwwuuuuuuuk..", "..kyyyyyyyyyyk..", "..kryryryryryk..", "..kyyyyyyyyyyk..",
+              "..kuuuuuuuuuuk..", "...kuuuuuuuuk...", "....kuuuuuuk....", ".....kkkkkk.....", "................", "................"],
+ 'flake': [".......w........", "....w..w..w.....", ".....w.w.w......", "..w...www...w...", "...w..wEw..w....",
+           "....wwwEwww.....", ".w...wEEEw...w..", "wwwwwEEuEEwwwww.", ".w...wEEEw...w..", "....wwwEwww.....",
+           "...w..wEw..w....", "..w...www...w...", ".....w.w.w......", "....w..w..w.....", ".......w........", "................"],
+ 'hat': ["................", "..............ww", ".............wEw", "...........rRww.", ".........rrrRk..",
+         ".......rrrrrRk..", "......rrrrrrRk..", ".....rrrrrrrRk..", "....rrrrrrrrRk..", "...rrrrrrrrrrk..",
+         "..wwwwwwwwwwwwk.", ".wEwEwEwEwEwEwwk", ".wwwwwwwwwwwwwwk", "..kkkkkkkkkkkkk.", "................", "................"],
+ 'cookie': ["................", ".....kkkkkk.....", "...kkBBBBBBkk...", "..kBBDBBBBDBBk..", ".kBBBBBBBBBBBBk.",
+            ".kBDBBBBDBBBBBk.", "kBBBBBBBBBBDBBBk", "kBBBBDBBBBBBBBBk", "kBBBBBBBBDBBBBBk", ".kBDBBBBBBBBDBk.",
+            ".kBBBBBDBBBBBBk.", "..kBBBBBBBBBBk..", "...kkBBBBBBkk...", ".....kkkkkk.....", "................", "................"],
+ 'reindeer': ["..b..b....b..b..", "..bb.b....b.bb..", "...bbb....bbb...", "....bb....bb....", ".....kbbbbk.....",
+              "....kbbbbbbk....", "....kbwbbwbk....", "....kbkbbkbk....", ".....kbbbbk.....", ".....kbbbbk.....",
+              "......kbbk......", "......krrk......", ".....krrwrk.....", "......krrk......", ".......kk.......", "................"],
+ 'santa': ["......rrrr......", ".....rrrrrrw....", "....rrrrrrrrww..", "...wwwwwwwwww...", "...ttttttttttt..",
+           "...tkttttttkt...", "...ttttrrtttt...", "..wwttttttttww..", "..wwwwwwwwwwww..", "..wwwwwrrwwwww..",
+           "...wwwwwwwwww...", "....wwwwwwww....", ".....wwwwww.....", "......wwww......", "................", "................"],
+}
+CAL_ORDER = ['star', 'tree', 'candle', 'bell', 'candycane', 'stocking', 'present', 'snowman', 'mitten', 'holly',
+             'ginger', 'ornament', 'flake', 'hat', 'cookie', 'teddy', 'train', 'doll', 'robot', 'ball', 'sleigh',
+             'reindeer', 'elf', 'santa']

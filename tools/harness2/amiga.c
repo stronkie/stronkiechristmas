@@ -130,13 +130,14 @@ static const char *symname(uint32_t a, uint32_t *off) {
 }
 
 /* ---------- fake OS ---------- */
-#define EXECBASE 0x7F000
-#define GFXBASE  0x7F400
-#define DOSBASE  0x7F800
-#define INTBASE  0x7FA00
-#define PROCADDR 0x7FC00
-#define EXITADDR 0x7FE00
-#define GFXCOPINIT 0x7FE10
+static uint32_t OSB = 0x7F000;     /* the fake OS: 0x7F000, or the top of 1 MB chip with HIOS=1 */
+#define EXECBASE (OSB)
+#define GFXBASE  (OSB + 0x400)
+#define DOSBASE  (OSB + 0x800)
+#define INTBASE  (OSB + 0xA00)
+#define PROCADDR (OSB + 0xC00)
+#define EXITADDR (OSB + 0xE00)
+#define GFXCOPINIT (OSB + 0xE10)
 
 static int osused = 0;
 static FILE *fh[16];
@@ -224,6 +225,9 @@ static int os_call(uint32_t pc) {
 			extern uint32_t harness_loadseg(const char *); res = harness_loadseg(hp);
 			fprintf(stderr, "   dos LoadSeg %s -> %s\n", nm, res ? "ok" : "fail"); }
 		else if (lvo == 156) { res = 0; }
+		else if (lvo == 192) {                      /* DateStamp: days from $HDATE (test) */
+			const char *e = getenv("HDATE"); uint32_t days = e ? (uint32_t)atoi(e) : 0;
+			wr32(d1, days); wr32(d1 + 4, 600); wr32(d1 + 8, 0); res = d1; }
 		else err("dos LVO -%d not emulated%s", lvo, 0);
 	} else if (pc == EXITADDR) {
 		done = 1; m68k_end_timeslice(); return 1;
@@ -288,7 +292,7 @@ void hook(unsigned int pc) {
 		if (pc >= resbase && pc < resbase + 256) resload_call(pc - resbase);
 		return;
 	}
-	if (pc >= 0x7E000 && pc < 0x80000) {
+	if (pc >= OSB - 0x1000 && pc < OSB + 0x1000) {
 		if (!osused) osused = 1;
 		os_call(pc);
 	}
@@ -502,12 +506,12 @@ int illg(int op) { err("illegal instruction %04x%s", op, 0); done = 2; m68k_end_
 static uint32_t hunkbase[64], hunksize[64]; static int nhunks;
 static uint32_t chipalloc = 0x10000, slowalloc = SLOWBASE + 0x8000;
 uint32_t harness_avail(void) {
-	uint32_t c = (chiplimit > 0x80000 ? chiplimit - 0x1000 : 0x7E000) - chipalloc;
-	if (chiplimit > 0x80000 && chipalloc < 0x80000) c -= 0x2000;
+	uint32_t c = (OSB != 0x7F000 ? OSB - 0x2000 : chiplimit > 0x80000 ? chiplimit - 0x1000 : 0x7E000) - chipalloc;
+	if (OSB == 0x7F000 && chiplimit > 0x80000 && chipalloc < 0x80000) c -= 0x2000;
 	if (!noslow) c += SLOWBASE + SLOWSIZE - slowalloc;
 	return c;
 }
-static void chipskip(uint32_t need) { if (chiplimit > 0x80000 && chipalloc < 0x80000 && chipalloc + need > 0x7E000) chipalloc = 0x80000; }
+static void chipskip(uint32_t need) { if (OSB != 0x7F000) return; if (chiplimit > 0x80000 && chipalloc < 0x80000 && chipalloc + need > 0x7E000) chipalloc = 0x80000; }
 static uint32_t chipused = 0, otherused = 0;
 
 static uint32_t be32(FILE *f) { uint8_t b[4]; if (fread(b, 1, 4, f) != 4) return 0xffffffff; return (b[0]<<24)|(b[1]<<16)|(b[2]<<8)|b[3]; }
@@ -530,7 +534,7 @@ static int load_exe(const char *fn) {
 		hunksize[i] = bytes;
 		fprintf(stderr, "   hunk %2d %s %7u bytes at %06x\n", i, ischip ? "CHIP" : "any ", bytes, hunkbase[i]);
 	}
-	if (chipalloc > (chiplimit > 0x80000 ? chiplimit - 0x1000 : EXECBASE - 0x2000)) { fprintf(stderr, "!! chip RAM overflow\n"); errors++; }
+	if (chipalloc > (OSB != 0x7F000 ? OSB - 0x2000 : chiplimit > 0x80000 ? chiplimit - 0x1000 : EXECBASE - 0x2000)) { fprintf(stderr, "!! chip RAM overflow\n"); errors++; }
 	int h = -1;
 	for (;;) {
 		uint32_t t = be32(f); if (t == 0xffffffff) break;
@@ -750,6 +754,7 @@ int main(int argc, char **argv) {
 	if (argc < 4) { fprintf(stderr, "usage: amiga exe diskdir script [outdir]\n"); return 1; }
 	strcpy(diskdir, argv[2]); if (argc > 4) strcpy(outdir, argv[4]);
 	if (getenv("CHIP1M")) chiplimit = 0x100000;
+	if (getenv("CHIP1M") && getenv("HIOS")) OSB = 0xFE000;
 	if (getenv("NOSLOW")) noslow = 1;
 	if (getenv("CHIPRESERVE")) chipalloc = strtoul(getenv("CHIPRESERVE"), 0, 0);
 	m68k_init(); m68k_set_cpu_type(M68K_CPU_TYPE_68000);

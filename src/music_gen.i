@@ -5,7 +5,11 @@ SONG_ACT1	equ	2
 SONG_ACT2	equ	3
 SONG_ACT3	equ	4
 SONG_WIN	equ	5
-SONG_GAMEOVER	equ	6
+SONG_TREE	equ	6
+SONG_HOUSETOP	equ	7
+SONG_WENCES	equ	8
+SONG_FAITHFUL	equ	9
+SONG_GAMEOVER	equ	10
 SFX_PICKUP	equ	0
 SFX_DROP	equ	1
 SFX_CORRECT	equ	2
@@ -23,46 +27,60 @@ SFX_SELECT	equ	13
 SFX_SPARKLE	equ	14
 SFX_LIFE	equ	15
 SFX_JINGLE	equ	16
+SFX_HOHO	equ	17
+SFX_POP	equ	18
+SFX_COOKIE	equ	19
+SFX_NOSE	equ	20
 SMP_WIND_LEN	equ	8192
+SMP_BELLS_LEN	equ	4142
 	section	musicdata,data
-mt_songstart:	dc.w	0,8,13,18,22,27,33
+mt_songstart:	dc.w	0,4,7,10,12,15,18,21,23,26,29
 sfx_table:
 	dc.l	sfxdata+0
-	dc.w	320,443,64
-	dc.l	sfxdata+640
-	dc.w	400,443,64
-	dc.l	sfxdata+1440
+	dc.w	240,443,64
+	dc.l	sfxdata+480
+	dc.w	560,443,64
+	dc.l	sfxdata+1600
 	dc.w	2480,443,64
-	dc.l	sfxdata+6400
-	dc.w	1400,443,64
-	dc.l	sfxdata+9200
-	dc.w	480,443,64
-	dc.l	sfxdata+10160
+	dc.l	sfxdata+6560
+	dc.w	2000,443,64
+	dc.l	sfxdata+10560
+	dc.w	560,443,64
+	dc.l	sfxdata+11680
 	dc.w	880,443,64
-	dc.l	sfxdata+11920
+	dc.l	sfxdata+13440
 	dc.w	720,443,64
-	dc.l	sfxdata+13360
-	dc.w	1280,443,64
-	dc.l	sfxdata+15920
+	dc.l	sfxdata+14880
+	dc.w	1440,443,64
+	dc.l	sfxdata+17760
 	dc.w	2160,443,64
-	dc.l	sfxdata+20240
+	dc.l	sfxdata+22080
 	dc.w	1600,443,64
-	dc.l	sfxdata+23440
-	dc.w	1200,443,64
-	dc.l	sfxdata+25840
+	dc.l	sfxdata+25280
+	dc.w	2000,443,64
+	dc.l	sfxdata+29280
 	dc.w	240,443,64
-	dc.l	sfxdata+26320
+	dc.l	sfxdata+29760
 	dc.w	80,443,64
-	dc.l	sfxdata+26480
-	dc.w	240,443,64
-	dc.l	sfxdata+26960
+	dc.l	sfxdata+29920
+	dc.w	360,443,64
+	dc.l	sfxdata+30640
 	dc.w	1280,443,64
-	dc.l	sfxdata+29520
+	dc.l	sfxdata+33200
 	dc.w	2800,443,64
-	dc.l	sfxdata+35120
-	dc.w	1240,443,64
+	dc.l	sfxdata+38800
+	dc.w	1680,443,64
+	dc.l	sfxdata+42160
+	dc.w	3960,443,64
+	dc.l	sfxdata+50080
+	dc.w	600,443,64
+	dc.l	sfxdata+51280
+	dc.w	1440,443,64
+	dc.l	sfxdata+54160
+	dc.w	1280,443,64
 	section	musicchip,data_c
 mod:		incbin	"../build/xmas.mod"
 sfxdata:	incbin	"../build/sfx.bin"
 smp_wind:	incbin	"../build/wind.bin"
+smp_bells:	incbin	"../build/bells.bin"
 	even

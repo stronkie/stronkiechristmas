@@ -206,7 +206,11 @@ tp_fadeout:
 ; ===========================================================================
 title_screen:
 	moveq	#SONG_TITLE,d0
-	bsr	play_song
+	tst.w	xmas_day			; on Christmas Eve / Day: a special song
+	beq.s	.ts
+	moveq	#SONG_ACT1,d0
+	bsr	xmas_greeting
+.ts	bsr	play_song
 	moveq	#0,d0
 	bsr	wind_set
 .again	; band: copy the picture with the logo, then the menu text
@@ -228,9 +232,20 @@ title_screen:
 	clr.w	title_idle
 .loop	bsr	title_frame
 	addq.w	#1,title_idle
-	cmp.w	#50*25,title_idle		; after 25 s show the high scores
+	cmp.w	#50*25,title_idle		; after 25 s the high scores, then the calendar
 	blo.s	.k
+	eor.w	#1,title_attract
+	beq.s	.cal
 	bsr	hs_show
+	bra	.again
+.cal	move.w	cal_best,d0			; the doors opened so far
+	move.w	d0,d1
+	bsr	cal_show
+	moveq	#SONG_TITLE,d0
+	tst.w	xmas_day
+	beq.s	.ts2
+	moveq	#SONG_ACT1,d0
+.ts2	bsr	play_song
 	bra	.again
 .k	bsr	get_key
 	tst.w	d0
@@ -330,6 +345,32 @@ title_screen:
 	tst.w	fade
 	bne.s	.fq
 	moveq	#-1,d0
+	rts
+
+; Christmas Eve / Christmas Day: a greeting in the title picture (once)
+xmas_greeting:
+	movem.l	d0-d4/a0-a1,-(sp)
+	tst.w	xg_done
+	bne.s	.x
+	move.w	#1,xg_done
+	lea	xg_text1,a0
+	cmp.w	#25,xmas_day
+	beq.s	.t
+	lea	xg_text2,a0
+.t	bsr	strlen
+	add.w	d0,d0
+	neg.w	d0
+	add.w	#40,d0
+	asr.w	#1,d0
+	move.w	#PIC_H-20,d1			; a dark shadow first
+	moveq	#0,d2
+	moveq	#4,d4
+	lea	titlepic+32,a1
+	bsr	text_big
+	subq.w	#2,d1
+	moveq	#1,d2
+	bsr	text_big
+.x	movem.l	(sp)+,d0-d4/a0-a1
 	rts
 
 title_frame:
@@ -445,13 +486,29 @@ story_show:
 	move.l	(a0,d0.w),st_lights
 	lea	story_texts,a0
 	move.l	(a0,d0.w),a2
-	moveq	#SONG_STORY,d0
-	cmp.w	#8,st_scene
-	bne.s	.sg
-	moveq	#SONG_WIN,d0
-.sg	bsr	play_song
-	moveq	#WIND_VOLUME,d0
+	lsr.w	#1,d0
+	lea	story_songs,a0
+	move.w	(a0,d0.w),d0			; every scene its own carol
+	bsr	play_song
+	; the sleigh scenes: sleigh bells instead of the wind
+	moveq	#0,d0
 	bsr	wind_set
+	clr.w	wind_bells
+	cmp.w	#6,st_scene
+	beq.s	.bl
+	cmp.w	#8,st_scene
+	bne.s	.wd
+.bl	move.w	#1,wind_bells
+.wd	moveq	#WIND_VOLUME,d0
+	tst.w	wind_bells
+	beq.s	.wv
+	moveq	#BELLS_VOLUME,d0
+.wv	bsr	wind_set
+	cmp.w	#6,st_scene			; Santa laughs as he flies away
+	bne.s	.nho
+	moveq	#SFX_HOHO,d0
+	bsr	sfx_play
+.nho
 	; render the text
 	lea	story_bm,a1
 	move.w	#640,d1
@@ -484,12 +541,18 @@ story_show:
 	move.w	d1,st_end			; scroll until the last line has gone up
 	clr.w	st_pos
 	clr.w	st_done
-	; snow over the picture
+	; snow over the picture (Christmas morning: only outside the window)
 	moveq	#0,d0
 	move.w	#320,d1
 	moveq	#0,d2
 	move.w	#PIC_H,d3
-	bsr	snow_init
+	cmp.w	#9,st_scene
+	bne.s	.sn
+	move.w	#130,d0
+	move.w	#206,d1
+	moveq	#20,d2
+	moveq	#80,d3
+.sn	bsr	snow_init
 	move.w	#3,wind
 	clr.w	fade
 	move.w	#16,fade_target
@@ -1141,6 +1204,21 @@ win_screen:
 	moveq	#110,d1
 	moveq	#1,d2
 	bsr	tp_print
+	; the Christmas Eve bonus
+	lea	linebuf,a1
+	lea	win_t4,a0
+.wb	move.b	(a0)+,(a1)+
+	bne.s	.wb
+	subq.l	#1,a1
+	move.l	eve_won,d0
+	moveq	#5,d1
+	bsr	num_str_sp
+.wc	move.b	(a0)+,(a1)+
+	bne.s	.wc
+	lea	linebuf,a0
+	move.w	#182,d1
+	moveq	#2,d2
+	bsr	tp_center
 	bsr	score_line
 	move.w	#200,d1
 	moveq	#3,d2
@@ -1175,6 +1253,7 @@ demo_end_screen:
 game_keys:
 	movem.l	d1-d7/a0-a4,-(sp)
 	move.w	d0,gk_act
+	bsr	eve_tick			; the Christmas Eve clock runs while playing
 	bsr	get_key
 	tst.w	d0
 	bmi	.none
@@ -1252,10 +1331,12 @@ sintab:		; 256 words, -64..64
 		dc.w	-45,-44,-43,-42,-41,-39,-38,-37,-36,-34,-33,-32,-30,-29,-27,-26
 		dc.w	-24,-23,-22,-20,-19,-17,-16,-14,-12,-11,-9,-8,-6,-5,-3,-2
 
-story_pics:	dc.l	pic1,pic2,pic3,pic4,pic5,pic6,pic7,pic8
+story_pics:	dc.l	pic1,pic2,pic3,pic4,pic5,pic6,pic7,pic8,pic9
 story_lights:	dc.l	pic1_lights,pic2_lights,pic3_lights,pic4_lights
-		dc.l	pic5_lights,pic6_lights,pic7_lights,pic8_lights
-story_texts:	dc.l	st1,st2,st3,st4,st5,st6,st7,st8
+		dc.l	pic5_lights,pic6_lights,pic7_lights,pic8_lights,pic9_lights
+story_texts:	dc.l	st1,st2,st3,st4,st5,st6,st7,st8,st9
+story_songs:	dc.w	SONG_STORY,SONG_STORY,SONG_STORY,SONG_HOUSETOP,SONG_WENCES
+		dc.w	SONG_FAITHFUL,SONG_FAITHFUL,SONG_WIN,SONG_STORY
 
 title_items:	dc.l	ti1,ti2,ti3,ti4
 stage_names:	dc.l	sn0,sn1,sn2,sn3,sn4,sn5,sn6,sn7,sn8,sn9,sn10,sn11
@@ -1284,6 +1365,8 @@ rawkeys:	dc.b	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 		dc.b	"ASDFGHJKL",0,0,0,0,0,0,0
 		dc.b	0,"ZXCVBNM",0,0,0,0,0,0,0,0
 
+xg_text1	dc.b	"MERRY CHRISTMAS!",0
+xg_text2	dc.b	"IT IS CHRISTMAS EVE!",0
 ti1		dc.b	"START GAME",0
 ti2		dc.b	"PASSWORD",0
 ti3		dc.b	"HIGH SCORES",0
@@ -1316,6 +1399,7 @@ go_t1		dc.b	"GAME OVER",0
 go_t2		dc.b	"CHRISTMAS IS NOT SAVED... YET!",0
 win_t1		dc.b	"WE DID IT!",0
 win_t2		dc.b	"MERRY CHRISTMAS!",0
+win_t4		dc.b	"BEFORE MIDNIGHT BONUS:",0
 win_t3		dc.b	"THE TOYS ARE MADE, THE LIST IS",10
 		dc.b	"CHECKED AND EVERY PRESENT IS",10
 		dc.b	"DELIVERED. SANTA STRONKIE AND THE",10
@@ -1384,7 +1468,9 @@ help3		dc.b	"ACT 3 - THE GIFT CHASE",10,10
 		dc.b	"DOOR OR THE ROOF OF A STOCKING HOUSE",10
 		dc.b	"(THE SCREEN SAYS THROW NOW!).",10
 		dc.b	"THE PRESENT FLIES TO THAT HOUSE.",10
-		dc.b	"MIND THE SNOWMEN AND THE ICE.",0
+		dc.b	"MIND THE SNOWMEN AND THE ICE.",10
+		dc.b	"GRAB MILK + COOKIES AND RUDOLPH'S",10
+		dc.b	"RED NOSE (NO BROKEN WINDOWS)!",0
 
 sn0		dc.b	"THE BEGINNING",0
 sn1		dc.b	"ACT 1 - LEVEL 1",0
@@ -1454,13 +1540,33 @@ st8	dc.b	"AT LAST THE LITTLE ELF CATCHES UP",10
 	dc.b	"...AND HOPS ON THE SLEIGH!",10,10
 	dc.b	"WE DID IT!",10,10
 	dc.b	"TOGETHER THEY FLY BACK",10
-	dc.b	"TO THE NORTH POLE.",10,10
-	dc.b	"MERRY CHRISTMAS!",10,10,10
-	dc.b	"SANTA STRONKIE - ELF RESCUE",10
-	dc.b	"CREATED BY MARK STRONKS,",10
-	dc.b	"STRONKIE SOFT",10,10
-	dc.b	"MUSIC: CLASSIC CHRISTMAS CAROLS",10
-	dc.b	"BOOT INTRO MUSIC: ANIMAL / SAC",10,10
+	dc.b	"TO THE NORTH POLE, JUST BEFORE",10
+	dc.b	"THE CLOCK STRIKES MIDNIGHT.",0
+st9	dc.b	"CHRISTMAS MORNING.",10,10
+	dc.b	"THE FIRE IS STILL GLOWING, THE",10
+	dc.b	"PRESENTS ARE OPEN AND THE LITTLE",10
+	dc.b	"ELF IS FAST ASLEEP UNDER THE TREE.",10,10
+	dc.b	"SLEEP WELL, LITTLE ELF.",10
+	dc.b	"YOU SAVED CHRISTMAS!",10,10,10
+	dc.b	"MERRY CHRISTMAS",10
+	dc.b	"FROM STRONKIE SOFT",10,10,10
+	dc.b	"SANTA STRONKIE - ELF RESCUE",10,10
+	dc.b	"GAME, CODE, GRAPHICS AND DESIGN",10
+	dc.b	"MARK STRONKS",10,10
+	dc.b	"PICTURES",10
+	dc.b	"MARK STRONKS",10,10
+	dc.b	"MUSIC",10
+	dc.b	"CLASSIC CHRISTMAS CAROLS:",10
+	dc.b	"JINGLE BELLS, SILENT NIGHT,",10
+	dc.b	"WE WISH YOU A MERRY CHRISTMAS,",10
+	dc.b	"DECK THE HALLS, GOD REST YE",10
+	dc.b	"MERRY GENTLEMEN, JOY TO THE WORLD,",10
+	dc.b	"O CHRISTMAS TREE, UP ON THE",10
+	dc.b	"HOUSETOP, GOOD KING WENCESLAS,",10
+	dc.b	"O COME ALL YE FAITHFUL",10,10
+	dc.b	"BOOT INTRO MUSIC",10
+	dc.b	"ANIMAL / SAC",10,10
+	dc.b	"A STRONKIE SOFT GAME (C) 2026",10,10,10
 	dc.b	"THANK YOU FOR PLAYING!",0
 	even
 
@@ -1468,6 +1574,9 @@ st8	dc.b	"AT LAST THE LITTLE ELF CATCHES UP",10
 twinkpal	ds.w	16
 title_sel	ds.w	1
 title_idle	ds.w	1
+title_attract	ds.w	1
+wind_bells	ds.w	1
+xg_done		ds.w	1
 cur_song	ds.w	1
 tp_star		ds.w	1
 tp_starx	ds.w	1

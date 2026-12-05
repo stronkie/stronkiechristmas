@@ -52,12 +52,15 @@ art/source/           Mark's 8 pictures (story, title, loading screen, style of 
 ## Memory map (1 MB chip, everything in chip)
 | Part | Size | Budget |
 |---|---|---|
-| Code (all game code) | ~16 KB | < 250 KB |
-| Graphics (8 story pictures 4 planes 320x176, title, act screens, street blocks, sprites, bobs, font) | 399 KB | < 400 KB |
-| Sound (module 45 KB + effects 37 KB + wind 8 KB) | 89 KB | < 120 KB (music + SFX 82 KB < 100 KB) |
+| Code (all game code) | ~23 KB | < 250 KB |
+| Graphics (9 story pictures 4 planes 320x176, title, act screens, street blocks + lit window patches, calendar pictures, sprites, bobs, font) | 445 KB | < 400 KB (V0.96: 45 KB over, see below) |
+| Sound (module 40 KB + effects 57 KB + wind 8 KB + sleigh bells 4 KB) | 107 KB | < 120 KB (music + SFX 97 KB < 100 KB) |
 | Level data + texts | ~8 KB | < 100 KB |
 | Buffers (BSS): 3 screens / street ring 120 KB, text page 20 KB, story text 25 KB, 2 copper lists 16 KB, sprite buffers 16 KB | ~200 KB | |
 | Loading picture (in the Loader, freed when the game runs) | 50 KB | |
+
+Total in chip RAM when the game runs: 787 KB (V0.95: 719 KB) + the Loader (~60 KB). The V0.96 extras (Christmas
+morning picture 28 KB, calendar pictures 12 KB, carols) push the graphics 45 KB over the original 400 KB budget.
 
 Act 1: 2 screens + clean background (double buffered bobs). Act 3: 448-line street ring (2 x 224, hardware
 scroll by moving the bitplane pointers), 40-line sky band (Santa's sleigh as a bob), 32-line HUD band (copper splits).
@@ -123,9 +126,17 @@ Change a picture: put it in art/source and run the build. Draw sprites: edit too
 - Act 3: "dark houses" are not drawn darker; houses without a stocking simply want no present.
 
 ## Not yet on itch
-V0.95 (the itch page shows the V0.9 demo).
+V0.96 (itch has V0.95; the Sunday update publishes V0.96).
 
 ## Changelog
+- **V0.96** (05.12.2026): Christmas feeling - ho ho ho + sleigh bells loop (Act 3, sleigh scenes), Christmas sound
+  effects (wood tock, chime, chimney pop, munch, nose), 4 more carols (one per act and scene), chasing lights
+  (workshop garland via the copper, street houses via colours 12-14), snow piling up in Act 1, chimney smoke
+  (sprite pair 2, sorted with the thrown presents) and breath clouds, dark windows that light up on delivery
+  (window patches), Advent calendar screen (src/xmas.s), the Star in the corner of every act, Christmas Eve clock +
+  midnight bonus, milk + cookies and Rudolph's nose in the streets, new letters, Christmas morning finale (picture 9,
+  drawn in tools/make_room.py) with the credits, Christmas Eve/Day title secret (dos DateStamp), loading screen room
+  with a fire cycled by a VBL interrupt server, print kit with wrapping paper + gift tag. Memory: 787 KB in chip.
 - **V0.95** (04.12.2026): faster movement everywhere, title cursor keys fixed, faster/livelier music with
   sleigh bells, loading screen with percentage + bar + PRESS A KEY (own hunk loader in src/loader.s),
   HOW TO PLAY page before every act, Star guide + hint line in Act 1 (levels 1-3), forgiving Act 1 levels 1-2,

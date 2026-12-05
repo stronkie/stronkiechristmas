@@ -41,6 +41,9 @@ act1_play:
 	clr.w	a1_made
 	clr.w	a1_toyidx
 	move.w	#1,a1_ordnum
+	clr.w	a1_pile
+	clr.w	a1_piletime
+	move.w	#-1,a1_lastmin
 	; screen
 	lea	act1bg+32,a0
 	lea	A1_CLEAN,a1
@@ -122,6 +125,7 @@ act1_play:
 ; ---------------------------------------------------------------------------
 .loop	bsr	a1_frame
 	addq.w	#1,a1_frames
+	bsr	a1_xmas				; snow piles up, the clock goes on
 	moveq	#1,d0
 	bsr	game_keys
 	cmp.w	#1,d0
@@ -875,7 +879,11 @@ a1_draw_hud:
 	bsr	num_str
 	move.b	(a0)+,(a1)+
 	move.b	(a0)+,(a1)+
-.te	lea	a1t_dev,a2
+.te	move.b	#' ',(a1)+
+	move.b	#' ',(a1)+
+	move.b	#' ',(a1)+
+	bsr	eve_str				; the Christmas Eve clock
+	lea	a1t_dev,a2
 	tst.w	devmode
 	bne.s	.c7
 	lea	a1t_nodev,a2
@@ -1156,13 +1164,18 @@ a1_frame:
 	; the Star shows the way (first levels)
 	bsr	a1_guide_pos
 	tst.w	d0
-	bmi.s	.nostar
+	bmi.s	.corner
 	lea	star1,a1
 	btst	#3,framecnt+1
 	beq.s	.st1
 	lea	star2,a1
 .st1	moveq	#1,d2
 	bsr	spr_pair
+	bra.s	.nostar
+.corner	move.w	#294,d0				; the Star watches from the corner
+	moveq	#24,d1
+	moveq	#2,d2
+	bsr	star_corner
 .nostar	bsr	snow_draw
 	bsr	spr_end
 	; --- copper
@@ -1187,9 +1200,106 @@ a1_frame:
 	moveq	#16,d0
 	moveq	#16,d1
 	bsr	cb_palette
+	; the garland of lights (lines 20-23): colours 7, 9 and 12 chase
+	moveq	#20,d0
+	bsr	cb_wait
+	move.w	framecnt,d0
+	lsr.w	#3,d0
+	ext.l	d0
+	divu.w	#3,d0
+	swap	d0
+	lea	light_cols,a1
+	lea	a1_lightidx,a2
+	moveq	#2,d3
+.gl	move.w	d0,d1
+	add.w	d1,d1
+	move.w	(a1,d1.w),d2
+	move.w	d0,-(sp)
+	move.w	(a2)+,d0
+	bsr	cb_color
+	move.w	(sp)+,d0
+	addq.w	#1,d0
+	cmp.w	#3,d0
+	blo.s	.gw
+	moveq	#0,d0
+.gw	dbra	d3,.gl
+	moveq	#24,d0
+	bsr	cb_wait
+	lea	act1bg,a1
+	moveq	#7,d0
+	move.w	7*2(a1),d2
+	bsr	cb_color
+	moveq	#9,d0
+	move.w	9*2(a1),d2
+	bsr	cb_color
+	moveq	#12,d0
+	move.w	12*2(a1),d2
+	bsr	cb_color
 	bsr	cb_end
 	bsr	frame_end
 	movem.l	(sp)+,d0-d7/a0-a4
+	rts
+
+; the Christmas touches of Act 1 (every frame): snow piles up on the window
+; sills and the workbench, the HUD clock follows the Christmas Eve clock
+a1_xmas:
+	movem.l	d0-d7/a0-a2,-(sp)
+	bsr	eve_minutes
+	cmp.w	a1_lastmin,d0
+	beq.s	.c
+	move.w	d0,a1_lastmin
+	bsr	a1_draw_hud
+.c	addq.w	#1,a1_piletime
+	cmp.w	#PILE_STEP,a1_piletime
+	blo	.x
+	clr.w	a1_piletime
+	cmp.w	#PILE_MAX,a1_pile
+	bhs	.x
+	addq.w	#1,a1_pile
+	lea	a1_sills,a2
+.s	move.w	(a2)+,d4			; x0
+	bmi.s	.x
+	move.w	(a2)+,d5			; x1
+	move.w	(a2)+,d6			; base line
+	move.w	(a2)+,d3			; -1 = grows up, 1 = grows down (bench edge)
+	move.w	a1_pile,d7
+	muls.w	d7,d3
+	add.w	d3,d6				; the new layer's line
+	add.w	d7,d4				; narrower as it grows
+	add.w	d7,d4
+	sub.w	d7,d5
+	sub.w	d7,d5
+	move.l	scr_clean,a1
+	bsr	a1_snowline
+	move.l	scr_front,a1
+	bsr	a1_snowline
+	move.l	scr_back,a1
+	bsr	a1_snowline
+	bra.s	.s
+.x	movem.l	(sp)+,d0-d7/a0-a2
+	rts
+
+; a white line in screen a1: x d4..d5, line d6 (colour 2: plane 1 only)
+a1_snowline:
+	movem.l	d0-d3/a0,-(sp)
+	move.w	d4,d0
+.p	move.w	d6,d1
+	mulu.w	#STRIDE,d1
+	move.w	d0,d2
+	lsr.w	#3,d2
+	add.w	d2,d1
+	lea	(a1,d1.l),a0
+	move.w	d0,d3
+	not.w	d3
+	and.w	#7,d3
+	bclr	d3,(a0)				; plane 0
+	bset	d3,PLROW(a0)			; plane 1
+	bclr	d3,PLROW*2(a0)			; plane 2
+	bclr	d3,PLROW*3(a0)			; plane 3
+	addq.w	#1,d0
+	cmp.w	d5,d0
+	ble.s	.p
+	movem.l	(sp)+,d0-d3/a0
 	rts
 
 ; the elf's picture -> a1
@@ -1237,6 +1347,9 @@ toy_bobs:	dc.l	toy_teddy,toy_train,toy_doll,toy_robot,toy_ball,toy_sleigh
 elf_walkframes:	dc.l	elf_stand_r,elf_walk1_r,elf_walk2_r,elf_walk3_r,elf_walk2_r
 elf_carryframes:dc.l	elf_carry_r,elf_carry1_r,elf_carry_r,elf_carry2_r,elf_carry_r
 glow_tab:	dc.w	$f92,$fa3,$fb4,$fc5,$fd6,$fc5,$fb4,$fa3
+a1_lightidx:	dc.w	7,9,12
+; snow piles: x0, x1, line the snow sits on, direction (window sill, window bar, workbench)
+a1_sills:	dc.w	209,258,82,-1,  209,258,51,-1,  226,317,149,1,  -1
 a1t_wood	dc.b	"WOOD",0
 a1t_paint	dc.b	"PAINT",0
 a1t_parts	dc.b	"PARTS",0
@@ -1264,8 +1377,8 @@ a1t_order	dc.b	"ORDER ",0
 a1t_toys	dc.b	"   TOYS ",0
 a1t_level	dc.b	"LEVEL 1-",0
 a1t_time	dc.b	"    TIME ",0
-a1t_dev		dc.b	"      DEV",0
-a1t_nodev	dc.b	"         ",0
+a1t_dev		dc.b	"  DEV",0
+a1t_nodev	dc.b	"     ",0
 	even
 
 	section	act1bss,bss
@@ -1298,6 +1411,9 @@ a1_hammer	ds.w	1
 a1_popt		ds.w	1
 a1_poptoy	ds.w	1
 a1_frames	ds.w	1
+a1_pile		ds.w	1
+a1_piletime	ds.w	1
+a1_lastmin	ds.w	1
 a1_lasthint	ds.w	1
 a1_spark	ds.w	4*3
 msgbuf		ds.b	48

@@ -38,6 +38,11 @@ start:	move.l	4.w,a6
 	move.l	#copper,COP1LC(a5)
 	move.w	#$8380,DMACON(a5)		; bitplanes + copper on
 	move.w	#$0020,DMACON(a5)		; no sprites (mouse pointer)
+	; the fire flickers: a vertical blank server cycles the flame colours
+	move.l	4.w,a6
+	moveq	#5,d0				; INTB_VERTB
+	lea	fireint,a1
+	jsr	-168(a6)			; AddIntServer
 	bsr	draw_status
 	bsr	load_game
 	tst.l	d0
@@ -47,6 +52,7 @@ start:	move.l	4.w,a6
 	lea	t_press,a0
 	bsr	status_text
 	bsr	wait_key
+	bsr	fire_off
 	movem.l	d2-d7/a2-a6,-(sp)
 	lea	nullarg(pc),a0
 	moveq	#1,d0
@@ -54,7 +60,8 @@ start:	move.l	4.w,a6
 	jsr	(a1)				; the game (its unpacker first)
 	movem.l	(sp)+,d2-d7/a2-a6
 	bsr	free_hunks
-.back	move.l	gfxbase,a6
+.back	bsr	fire_off
+	move.l	gfxbase,a6
 	move.l	oldview,a1
 	jsr	-222(a6)			; LoadView(old)
 	jsr	-270(a6)
@@ -67,6 +74,60 @@ start:	move.l	4.w,a6
 	move.l	dosbase,a1
 	jsr	-414(a6)
 .x	moveq	#0,d0
+	rts
+
+; ---------------------------------------------------------------------------
+; the flickering fire: colours 28-31 (the flame classes, hottest first) get a
+; random shade from the fire table every 3 frames
+fire_server:
+	subq.w	#1,firecnt
+	bpl.s	.x
+	move.w	#2,firecnt
+	bsr.s	fire_step
+.x	moveq	#0,d0				; Z set: go on with the chain
+	rts
+
+fire_step:
+	movem.l	d0-d2/a0-a1,-(sp)
+	lea	cop_cols+28*4+2,a0
+	lea	firetab,a1
+	moveq	#0,d1				; class
+.c	move.w	fireseed,d0			; xorshift
+	move.w	d0,d2
+	lsl.w	#7,d2
+	eor.w	d2,d0
+	move.w	d0,d2
+	lsr.w	#8,d2
+	lsr.w	#1,d2
+	eor.w	d2,d0
+	move.w	d0,d2
+	lsl.w	#8,d2
+	eor.w	d2,d0
+	move.w	d0,fireseed
+	and.w	#3,d0
+	cmp.w	#3,d0
+	bne.s	.r
+	moveq	#1,d0
+.r	add.w	d1,d0				; shade = class + 0..2
+	add.w	d0,d0
+	move.w	(a1,d0.w),(a0)
+	addq.l	#4,a0
+	addq.w	#1,d1
+	cmp.w	#4,d1
+	blo.s	.c
+	movem.l	(sp)+,d0-d2/a0-a1
+	rts
+
+fire_off:
+	movem.l	d0-d1/a0-a1/a6,-(sp)
+	tst.w	fireon
+	beq.s	.x
+	clr.w	fireon
+	move.l	4.w,a6
+	moveq	#5,d0
+	lea	fireint,a1
+	jsr	-174(a6)			; RemIntServer
+.x	movem.l	(sp)+,d0-d1/a0-a1/a6
 	rts
 
 make_copper:
@@ -486,7 +547,20 @@ wait_key:
 	move.l	4.w,a6
 	jsr	-120(a6)			; Disable
 	tst.b	CIAA_ICR			; forget old events
-.l	btst	#7,CIAA_PRA			; fire (port 2)
+.l	move.l	CUSTOM+VPOSR,d0			; a new frame: the fire flickers on
+	and.l	#$1ff00,d0
+	cmp.l	#$12c00,d0
+	bne.s	.nf
+	tst.w	firelast
+	bne.s	.nf2
+	move.w	#1,firelast
+	subq.w	#1,firecnt
+	bpl.s	.nf2
+	move.w	#2,firecnt
+	bsr	fire_step
+	bra.s	.nf2
+.nf	clr.w	firelast
+.nf2	btst	#7,CIAA_PRA			; fire (port 2)
 	beq.s	.rel
 	btst	#6,CIAA_PRA			; left mouse button
 	beq.s	.rel
@@ -541,7 +615,19 @@ t_loading	dc.b	"LOADING... "
 t_loadpct	dc.b	"  0%",0
 t_press		dc.b	"PRESS A KEY TO GO ON",0
 t_nomem		dc.b	"NOT ENOUGH CHIP RAM!",0
-	dc.b	"$VER: Santa Stronkie Loader 0.95 (04.12.2026) Stronkie Soft",0
+	dc.b	"$VER: Santa Stronkie Loader 0.96 (05.12.2026) Stronkie Soft",0
+firename	dc.b	"Santa fire",0
+	even
+fireint	dc.l	0,0
+	dc.b	2,0				; NT_INTERRUPT, priority
+	dc.l	firename
+	dc.l	0				; is_Data
+	dc.l	fire_server			; is_Code
+firetab	dc.w	$ffd,$fe7,$fc3,$f81,$d40,$a20
+fireseed dc.w	$1234
+firecnt	dc.w	0
+fireon	dc.w	1
+firelast dc.w	0
 	even
 
 	section	vars,bss

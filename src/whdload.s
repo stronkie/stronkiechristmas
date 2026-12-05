@@ -69,7 +69,7 @@ _dir:	dc.b	'data',0
 _name:	dc.b	'Santa Stronkie - Elf Rescue',0
 _copy:	dc.b	'2026 Mark Stronks, Stronkie Soft',0
 _info:	dc.b	'Installed by Stronkie Soft',10
-	dc.b	'Version 0.95',0
+	dc.b	'Version 0.96',0
 _prog:	dc.b	'Santa',0
 _gfxname:	dc.b	'graphics.library',0
 	even

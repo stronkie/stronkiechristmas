@@ -101,17 +101,17 @@ day2_kids:
 
 k01:	dc.b	NICE,7,"TIMMY TINSEL",0
 	dc.b	"SHARED HIS TOYS",0,"HELPED GRANDMA",0,"FED THE CAT",0
-	dc.b	"DEAR SANTA, A SLED",0,"PLEASE. LOVE TIM",0
+	dc.b	"A SLED PLEASE. OR",0,"TWO! LOVE, TIMMY",0
 	dc.b	"ALWAYS",0,"KIND TO",0,"EVERYONE",0
 	even
 k02:	dc.b	NAUGHTY,9,"BERTHA BLITZ",0
 	dc.b	"BROKE A WINDOW",0,"PULLED A CATS TAIL",0,"ATE HER VEGGIES",0
-	dc.b	"I WANT A PONY AND",0,"A CASTLE. NOW!",0
+	dc.b	"A PONY. OR A ROBOT",0,"PONY. OR BOTH. NOW",0
 	dc.b	"THREE",0,"WINDOWS",0,"THIS YEAR",0
 	even
 k03:	dc.b	NICE,6,"OSCAR OAK",0
 	dc.b	"CLEANED HIS ROOM",0,"TOLD A FIB",0,"DID HIS HOMEWORK",0
-	dc.b	"COULD I HAVE A",0,"TRAIN? THANK YOU",0
+	dc.b	"A TRAIN THAT GOES",0,"CHOO CHOO. THANKS",0
 	dc.b	"ONE FIB,",0,"MOSTLY",0,"GOOD",0
 	even
 k04:	dc.b	NICE,8,"LILY LANTERN",0
@@ -146,7 +146,7 @@ k09:	dc.b	NICE,6,"PIM PEPPERMINT",0
 	even
 k10:	dc.b	NICE,8,"NOAH NUTMEG",0
 	dc.b	"SHARED HIS LUNCH",0,"SHOVELED THE SNOW",0,"READ TO GRANDPA",0
-	dc.b	"HAPPY CHRISTMAS",0,"SANTA! FROM NOAH",0
+	dc.b	"SANTA, I LEFT YOU",0,"3 COOKIES. NOAH",0
 	dc.b	"A REAL",0,"LITTLE",0,"HELPER",0
 	even
 ; --- day 2: trick cases (lies, forged letters, twins) ---
@@ -172,7 +172,7 @@ k14:	dc.b	NICE,6,"SOPHIE SPRINKLE",0
 	even
 k15:	dc.b	NAUGHTY,8,"LEO LICORICE",0
 	dc.b	"PUSHED IN LINE",0,"DREW ON THE WALLS",0,"MADE HIS BED",0
-	dc.b	"I DID NOTHING BAD",0,"HONEST!!!",0
+	dc.b	"A DRUM KIT, TWO",0,"TRUMPETS, NO SOCKS",0
 	dc.b	"WALLS ARE",0,"STILL",0,"PURPLE",0
 	even
 k16:	dc.b	NAUGHTY,7,"MIA MARZIPAN",0
@@ -192,7 +192,7 @@ k18:	dc.b	NAUGHTY,5,"ZOE ZIMT",0
 	even
 k19:	dc.b	NICE,8,"BEN BISCUIT",0
 	dc.b	"WASHED THE CAR",0,"SHARED HIS SLED",0,"FIBBED ONCE",0
-	dc.b	"A ROBOT PLEASE",0,"MERRY CHRISTMAS",0
+	dc.b	"A ROBOT THAT DOES",0,"MY HOMEWORK. BEN",0
 	dc.b	"GOOD BOY",0,"",0,"",0
 	even
 k20:	dc.b	NAUGHTY,10,"IDA ICICLE",0
@@ -216,7 +216,8 @@ clue_kinds:
 ;   dc.b left, right, obstacle, obstacle column
 ;   left/right: H_A, H_B, H_C = houses (+GIFT = this house wants a present),
 ;               YARD1, YARD2 = garden with trees
-;   obstacle: 0 = none, SNOWMAN, ICE (level 3 has them), column 7..12
+;   obstacle: 0 = none, SNOWMAN, ICE (level 3 has them), column 7..12,
+;             COOKIES (column 6 or 13: the pavement), NOSE (column 7..12)
 ;   -1 ends the street
 ; per street: dc.w presents Santa drops, houses that must get a present,
 ;             wind gusts (0/1)
@@ -229,6 +230,8 @@ YARD2		equ	4
 GIFT		equ	$80
 SNOWMAN		equ	1
 ICE		equ	2
+COOKIES		equ	3		; milk and cookies (on the pavement: column 6 or 13)
+NOSE		equ	4		; Rudolph's red nose (on the road)
 
 act3_streets:
 	dc.l	street1,street2,street3
@@ -236,15 +239,15 @@ act3_streets:
 street1:dc.w	15,8,0				; 10 gift houses, 15 presents, slow
 	dc.b	YARD1,YARD2,0,0
 	dc.b	H_A+GIFT,H_B,0,0
-	dc.b	H_C,H_A+GIFT,0,0
+	dc.b	H_C,H_A+GIFT,COOKIES,6
 	dc.b	YARD2,H_B+GIFT,0,0
 	dc.b	H_B+GIFT,YARD1,0,0
-	dc.b	H_A,H_C,0,0
+	dc.b	H_A,H_C,NOSE,9
 	dc.b	H_C+GIFT,H_A+GIFT,0,0
 	dc.b	YARD1,H_B,0,0
-	dc.b	H_B,H_C+GIFT,0,0
+	dc.b	H_B,H_C+GIFT,COOKIES,13
 	dc.b	H_A+GIFT,YARD2,0,0
-	dc.b	YARD2,H_A,0,0
+	dc.b	YARD2,H_A,COOKIES,6
 	dc.b	H_C+GIFT,H_B+GIFT,0,0
 	dc.b	YARD1,YARD2,0,0
 	dc.b	-1
@@ -252,16 +255,16 @@ street1:dc.w	15,8,0				; 10 gift houses, 15 presents, slow
 street2:dc.w	20,12,1				; 15 gift houses, wind gusts
 	dc.b	YARD1,YARD2,0,0
 	dc.b	H_B+GIFT,H_A,0,0
-	dc.b	H_A,H_C+GIFT,0,0
+	dc.b	H_A,H_C+GIFT,COOKIES,13
 	dc.b	H_C+GIFT,H_B+GIFT,0,0
 	dc.b	YARD2,H_A,0,0
 	dc.b	H_A+GIFT,YARD1,0,0
-	dc.b	H_B,H_C+GIFT,0,0
+	dc.b	H_B,H_C+GIFT,NOSE,8
 	dc.b	H_C+GIFT,H_A+GIFT,0,0
-	dc.b	YARD1,H_B,0,0
+	dc.b	YARD1,H_B,COOKIES,6
 	dc.b	H_A+GIFT,H_C,0,0
 	dc.b	H_B+GIFT,H_B+GIFT,0,0
-	dc.b	H_C,YARD2,0,0
+	dc.b	H_C,YARD2,COOKIES,13
 	dc.b	YARD1,H_A+GIFT,0,0
 	dc.b	H_A+GIFT,H_C+GIFT,0,0
 	dc.b	H_B,YARD1,0,0
@@ -274,17 +277,17 @@ street3:dc.w	26,16,1				; 20 gift houses, snowmen + ice
 	dc.b	H_C,H_A,SNOWMAN,9
 	dc.b	H_B+GIFT,H_C+GIFT,0,0
 	dc.b	YARD2,H_A+GIFT,ICE,8
-	dc.b	H_C+GIFT,YARD1,0,0
+	dc.b	H_C+GIFT,YARD1,COOKIES,13
 	dc.b	H_A,H_B+GIFT,SNOWMAN,11
 	dc.b	H_B+GIFT,H_C,0,0
 	dc.b	H_C+GIFT,H_A+GIFT,ICE,10
 	dc.b	YARD1,H_B,0,0
 	dc.b	H_A+GIFT,H_C+GIFT,SNOWMAN,8
-	dc.b	H_B,YARD2,0,0
+	dc.b	H_B,YARD2,NOSE,10
 	dc.b	H_C+GIFT,H_A,ICE,9
-	dc.b	H_A+GIFT,H_B+GIFT,0,0
+	dc.b	H_A+GIFT,H_B+GIFT,COOKIES,6
 	dc.b	YARD2,H_C+GIFT,SNOWMAN,10
-	dc.b	H_B+GIFT,H_A,0,0
+	dc.b	H_B+GIFT,H_A,COOKIES,13
 	dc.b	H_C,H_B+GIFT,ICE,11
 	dc.b	H_A+GIFT,YARD1,SNOWMAN,9
 	dc.b	H_B+GIFT,H_C+GIFT,0,0

@@ -1,4 +1,4 @@
-SANTA STRONKIE - ELF RESCUE   V0.95
+SANTA STRONKIE - ELF RESCUE   V0.96
 Created By Mark Stronks, Stronkie Soft (c) 2026
 
 Christmas Eve at the North Pole. A magical Star wakes a little elf:
@@ -6,10 +6,12 @@ the toys are not made yet! Make the toys in Santa's workshop, check the
 Naughty or Nice list, and chase Santa Stronkie through the town when the
 presents fall out of his sleigh.
 
-REQUIREMENTS
-  Amiga 500, 68000, Kickstart 1.3 - 3.1, 1 MB chip RAM (8372A Agnus),
-  joystick in port 2. Runs from the floppy (no hard disk needed).
-  Also: hard disk install (Install on the disk) and a WHDLoad version.
+MINIMUM SYSTEM REQUIREMENTS
+  Floppy: Amiga 500 or later, 68000 (7 MHz), 1 MB chip RAM (512K +
+  trapdoor, 8372A Agnus), Kickstart 3.1 (tested; 1.3 / 2.0 not tested
+  yet), 1 floppy drive, joystick in port 2, PAL.
+  Hard disk / CF card: Workbench 3.1, WHDLoad for the WHDLoad version,
+  1 MB chip RAM. Hard disk install: run Install from the disk.
 
 CONTROLS
   Joystick port 2, or the cursor keys + SPACE (fire)
@@ -35,6 +37,16 @@ ACT 3 - THE GIFT CHASE (3 streets)
   Catch the presents Santa drops. Houses with a stocking want one:
   hit the door or the chimney, NOT the windows. Mind the wind, the ice
   and the snowmen. Deliver enough presents to catch up with Santa!
+  Grab the milk and cookies on the pavement (every 3rd plate = an extra
+  life) and Rudolph's red nose: it lights up the street and no window
+  breaks for a while.
+
+CHRISTMAS EXTRAS
+  The Advent calendar opens 2 doors after every level (all 24 at the
+  end). The Christmas Eve clock starts at 6 PM and runs while you play:
+  every minute left before midnight is worth bonus points at the end.
+  On Christmas Eve and Christmas Day (Amiga clock) the title has a
+  surprise.
 
 PASSWORDS
   After every level you get a password. Enter it on the title screen
@@ -46,10 +58,33 @@ DEVELOPER MODE
 
 MUSIC
   Jingle Bells, Silent Night, We Wish You a Merry Christmas, Deck the
-  Halls, God Rest Ye Merry Gentlemen, Joy to the World (classic carols).
+  Halls, God Rest Ye Merry Gentlemen, Joy to the World, O Christmas
+  Tree, Up on the Housetop, Good King Wenceslas, O Come All Ye Faithful
+  (classic carols).
   Boot intro music "intro numma" by Animal / Superior Art Creations.
 
 CHANGELOG
+  V0.96 (05.12.2026) - a real Christmas feeling:
+       - Santa laughs "ho ho ho" when he flies away, at every street and
+         after every act; sleigh bells ring whenever the sleigh is near
+       - Christmas sound effects: a wooden tock in the workshop, a chime
+         for every caught present, a pop down the chimney, a deeper stamp
+       - 4 more carols: O Christmas Tree, Up on the Housetop, Good King
+         Wenceslas, O Come All Ye Faithful - every act and scene its own
+       - chasing Christmas lights on the houses and along the workshop
+       - snow piles up on the window sills and the workbench
+       - chimney smoke and breath clouds in the gift chase, and the
+         windows light up when a house gets its present
+       - the Advent calendar (24 doors, 2 open after every level)
+       - the Star sparkles in the corner of every act
+       - the Christmas Eve clock (6 PM to midnight) with a bonus
+       - milk and cookies (extra lives) and Rudolph's red nose
+       - funnier wishes in the children's letters
+       - Christmas morning: a new finale with the credits over Silent Night
+       - Christmas Eve / Christmas Day surprise on the title
+       - loading screen: a cosy room with a flickering fire
+       - manual, box and labels: wrapping paper and a gift tag, a page
+         for the Christmas extras; the box is a real fold-up box
   V0.95 (04.12.2026) - faster and easier to learn:
        - everything moves faster (belts, elf, sled, street, presents, story text)
        - title menu: the cursor keys work again (key presses were lost)

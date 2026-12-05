@@ -60,16 +60,85 @@ def text_block(c, x, y, lines, size=9, lead=12, font='Helvetica', color=None):
             c.drawString(x, y, l); y -= lead
     return y
 
+# ---------------- wrapping paper and a gift tag (V0.96)
+import math
+def wrapping(c, x, y, w, h, base=RED, motif=GOLD, size=14, star=True):
+    """Christmas wrapping paper in the rectangle: little stars / snowflakes"""
+    c.saveState()
+    pth = c.beginPath(); pth.rect(x, y, w, h); c.clipPath(pth, stroke=0, fill=0)
+    c.setFillColor(base); c.rect(x, y, w, h, fill=1, stroke=0)
+    k = 0
+    yy = y - size
+    while yy < y + h + size:
+        xx = x - size + (size / 2 if k % 2 else 0)
+        while xx < x + w + size:
+            if star and (int(xx / size) + k) % 2 == 0:
+                c.setFillColor(motif)
+                pts = []
+                for i in range(10):
+                    r = size * (0.30 if i % 2 == 0 else 0.13)
+                    a = math.pi / 2 + i * math.pi / 5
+                    pts.append((xx + r * math.cos(a), yy + r * math.sin(a)))
+                p2 = c.beginPath(); p2.moveTo(*pts[0])
+                for q in pts[1:]: p2.lineTo(*q)
+                p2.close(); c.drawPath(p2, fill=1, stroke=0)
+            else:
+                c.setStrokeColor(white); c.setLineWidth(0.6)
+                for i in range(3):
+                    a = i * math.pi / 3
+                    r = size * 0.18
+                    c.line(xx - r * math.cos(a), yy - r * math.sin(a), xx + r * math.cos(a), yy + r * math.sin(a))
+            xx += size
+        yy += size * 0.9; k += 1
+    c.restoreState()
+
+def gift_tag(c, x, y, w=46 * mm, h=24 * mm, angle=-12, to='YOU', frm='SANTA STRONKIE'):
+    """a little brown paper gift tag with a string"""
+    c.saveState(); c.translate(x, y); c.rotate(angle)
+    p = c.beginPath()
+    p.moveTo(0, h * 0.3); p.lineTo(h * 0.3, 0); p.lineTo(w, 0); p.lineTo(w, h); p.lineTo(h * 0.3, h); p.lineTo(0, h * 0.7); p.close()
+    c.setFillColor(HexColor('#e9d3a6')); c.setStrokeColor(HexColor('#7a5a2a')); c.setLineWidth(1)
+    c.drawPath(p, fill=1, stroke=1)
+    c.setFillColor(white); c.circle(h * 0.28, h / 2, h * 0.08, fill=1, stroke=1)
+    c.setStrokeColor(RED); c.setLineWidth(1.4)
+    c.line(h * 0.28, h / 2, -h * 0.7, h * 0.9)
+    room = w - h * 0.55 - 3
+    def fit(t, sz):
+        while c.stringWidth(t, 'Helvetica-Bold', sz) > room and sz > 4: sz -= 0.25
+        return sz
+    c.setFillColor(HexColor('#5a3a12'))
+    c.setFont('Helvetica-Bold', fit('TO: ' + to, h * 0.24)); c.drawString(h * 0.55, h * 0.58, 'TO: ' + to)
+    c.setFont('Helvetica-Bold', fit('FROM: ' + frm, h * 0.2)); c.drawString(h * 0.55, h * 0.24, 'FROM: ' + frm)
+    c.restoreState()
+
+def ribbon(c, x, y, w, h, vertical=True, width=7 * mm):
+    c.setFillColor(GOLD)
+    if vertical:
+        c.rect(x + w / 2 - width / 2, y, width, h, fill=1, stroke=0)
+        c.setFillColor(HexColor('#c99a12')); c.rect(x + w / 2 - width / 2, y, 1.2, h, fill=1, stroke=0)
+    else:
+        c.rect(x, y + h / 2 - width / 2, w, width, fill=1, stroke=0)
+        c.setFillColor(HexColor('#c99a12')); c.rect(x, y + h / 2 - width / 2, w, 1.2, fill=1, stroke=0)
+
+def bow(c, cx, cy, s=10 * mm):
+    c.setFillColor(GOLD); c.setStrokeColor(HexColor('#a77c0a')); c.setLineWidth(0.8)
+    c.ellipse(cx - s, cy - s * 0.35, cx, cy + s * 0.35, fill=1, stroke=1)
+    c.ellipse(cx, cy - s * 0.35, cx + s, cy + s * 0.35, fill=1, stroke=1)
+    c.circle(cx, cy, s * 0.22, fill=1, stroke=1)
+
 # ---------------- manual (A5 pages)
 W, H = A5
 c = canvas.Canvas(os.path.join(OUT, 'SantaStronkie_Manual.pdf'), pagesize=A5)
-c.setFillColor(NAVY); c.rect(0, 0, W, H, fill=1, stroke=0)
-img(c, pic8(), 0, H * 0.42, W, W * 2 / 3)
+wrapping(c, 0, 0, W, H, size=16)                      # the cover is wrapped like a present
+c.setFillColor(NAVY); c.roundRect(10 * mm, 10 * mm, W - 20 * mm, H - 20 * mm, 8, fill=1, stroke=0)
+img(c, pic8(), 10 * mm, H * 0.42, W - 20 * mm, (W - 20 * mm) * 2 / 3)
 outlined(c, W / 2, H - 40, 'SANTA STRONKIE', 'Helvetica-Bold', 26, RED)
 outlined(c, W / 2, H - 66, 'ELF RESCUE', 'Helvetica-Bold', 20, GREEN)
 c.setFillColor(white); c.setFont('Helvetica-Bold', 14); c.drawCentredString(W / 2, 150, 'INSTRUCTION MANUAL')
 c.setFont('Helvetica', 9); c.drawCentredString(W / 2, 132, 'Version %s' % VER); c.drawCentredString(W / 2, 40, CRED)
-c.drawImage(LOGO, W / 2 - 79, 60, 158, 44, mask='auto'); c.showPage()
+c.drawImage(LOGO, W / 2 - 79, 60, 158, 44, mask='auto')
+gift_tag(c, W - 62 * mm, H * 0.40, 44 * mm, 22 * mm, angle=-10)
+c.showPage()
 pages = [
  (REQ_LINES + ['', '#WHAT IS IN THE BOX', '- 1 game disk (Santa Stronkie - Elf Rescue V%s)' % VER, '- this manual'], SH('06_password.png')),
  (['#THE STORY', 'Christmas Eve at the North Pole. In Christmas Town', 'the snow is falling and the wind is blowing.',
@@ -92,9 +161,14 @@ pages = [
    'Left/Right: steer   Up: faster   Down: slower', 'Fire: throw a present to the side you steer.', 'Houses with a stocking want a present: hit the door',
    'or the chimney - NOT the windows. Houses without a', 'stocking want none. Street 2: wind gusts.', 'Street 3: ice and snowmen. Deliver enough presents',
    'to catch up with Santa!'], SH('05_act3_gift_chase.png')),
+ (['#CHRISTMAS EXTRAS', 'The Advent calendar: after every level two doors', 'open with a little picture - all 24 at the end.',
+   'The Christmas Eve clock starts at 6 PM and runs while', 'you play. Every minute left before midnight at the end',
+   'is worth bonus points. In the gift chase: grab the milk', 'and cookies on the pavement (every 3rd plate = an extra',
+   'life) and Rudolph\'s red nose: it lights up the street', 'and no window breaks for a while. Chimneys smoke, the',
+   'windows light up when a house gets its present, and', 'Santa laughs. A secret waits on Christmas Day...'], SH('07_calendar.png')),
  (['#PASSWORDS AND HIGH SCORES', 'After every level you get a password. Choose', 'PASSWORD on the title to start there. The high scores',
    'are kept until you switch off. Extra life every 10000.', '', '#CREDITS', 'Game, code and design: Mark Stronks, Stronkie Soft',
-   'Music: classic Christmas carols (public domain)', 'Boot intro music: "intro numma" by Animal / SAC', '', 'Merry Christmas!'], SH('01_title.png')),
+   'Music: classic Christmas carols (public domain)', 'Boot intro music: "intro numma" by Animal / SAC', '', 'Merry Christmas!'], SH('08_christmas_morning.png')),
 ]
 for lines, shot in pages:
     y = text_block(c, 24, H - 34, lines, 8.5, 11)
@@ -123,8 +197,9 @@ def poly(pts, col=NAVY):
     pth.close(); c.drawPath(pth, fill=1, stroke=0)
 
 # --- fills
-panel(xa, yb, BW, BH); panel(xb, yb, BD, BH, RED); panel(xc, yb, BW, BH); panel(xd, yb, BD, BH, RED)
-panel(xc, yt, BW, BD, GREEN); panel(xa, yb - BD, BW, BD, GREEN)                 # top (front) / bottom (back)
+panel(xa, yb, BW, BH); panel(xc, yb, BW, BH)
+wrapping(c, xb, yb, BD, BH, RED, GOLD, 10); wrapping(c, xd, yb, BD, BH, RED, GOLD, 10)      # sides: wrapping paper
+wrapping(c, xc, yt, BW, BD, GREEN, GOLD, 10); wrapping(c, xa, yb - BD, BW, BD, GREEN, GOLD, 10)   # lids
 tuck_t = [(xc + 3 * mm, yt + BD + TK_), (xd - 3 * mm, yt + BD + TK_), (xd, yt + BD), (xc, yt + BD)]
 tuck_b = [(xa, yb - BD), (xb, yb - BD), (xb - 3 * mm, yb - BD - TK_), (xa + 3 * mm, yb - BD - TK_)]
 poly(tuck_t, GREEN); poly(tuck_b, GREEN)
@@ -133,6 +208,8 @@ for sx in (xb, xd):
     flaps.append([(sx, yt), (sx + BD, yt), (sx + BD - 4 * mm, yt + FL), (sx + 2 * mm, yt + FL)])
     flaps.append([(sx, yb), (sx + 2 * mm, yb - FL), (sx + BD - 4 * mm, yb - FL), (sx + BD, yb)])
 for f in flaps: poly(f, RED)
+ribbon(c, xb, yb, BD, BH, True, 6 * mm); ribbon(c, xd, yb, BD, BH, True, 6 * mm)            # the ribbon goes round
+ribbon(c, xc, yt, BW, BD, False, 6 * mm); ribbon(c, xa, yb - BD, BW, BD, False, 6 * mm)
 glue = [(xa, yb), (xa, yt), (x0, yt - 8 * mm), (x0, yb + 8 * mm)]
 poly(glue, HexColor('#dddddd'))
 c.setFillColor(HexColor('#777777')); c.setFont('Helvetica', 6)
@@ -143,6 +220,7 @@ img(c, pic8(), xc, yb + 38 * mm, BW, BW / (1920 / 1190))
 outlined(c, xc + BW / 2, yt - 24 * mm, 'SANTA STRONKIE', 'Helvetica-Bold', 30, RED)
 outlined(c, xc + BW / 2, yt - 37 * mm, 'ELF RESCUE', 'Helvetica-Bold', 22, GREEN)
 c.drawImage(LOGO, xc + BW / 2 - 32 * mm, yb + 13 * mm, 64 * mm, 18 * mm, mask='auto')
+gift_tag(c, xc + BW - 52 * mm, yb + 40 * mm, 46 * mm, 20 * mm, angle=10)
 c.setFillColor(white); c.setFont('Helvetica', 8); c.drawCentredString(xc + BW / 2, yb + 6 * mm, 'AMIGA 500  -  ' + CRED)
 
 # --- back
@@ -165,11 +243,15 @@ for k, n in enumerate(('03_act1_workshop.png', '04_act2_naughty_or_nice.png', '0
 
 # --- sides (spines), top and bottom
 for sx in (xb, xd):
+    c.setFillColor(NAVY); c.rect(sx + 3 * mm, yb + 30 * mm, BD - 6 * mm, BH - 60 * mm, fill=1, stroke=0)
     c.saveState(); c.translate(sx + BD / 2 + 4, yb + BH / 2); c.rotate(90)
     c.setFillColor(white); c.setFont('Helvetica-Bold', 16); c.drawCentredString(0, 0, NAME)
     c.setFont('Helvetica', 7); c.drawCentredString(0, -10, 'STRONKIE SOFT  -  AMIGA 500'); c.restoreState()
-c.setFillColor(white); c.setFont('Helvetica-Bold', 13); c.drawCentredString(xc + BW / 2, yt + BD / 2 - 2, NAME)
-c.setFont('Helvetica-Bold', 10); c.drawCentredString(xa + BW / 2, yb - BD / 2 - 3, 'STRONKIE SOFT  -  AMIGA 500  -  V' + VER)
+bow(c, xc + BW / 2, yt + BD / 2, 9 * mm)
+c.setFillColor(white); c.setFont('Helvetica-Bold', 10); c.drawString(xc + 6 * mm, yt + BD / 2 - 3, 'SANTA STRONKIE')
+c.drawRightString(xd - 6 * mm, yt + BD / 2 - 3, 'ELF RESCUE')
+c.setFillColor(NAVY); c.roundRect(xa + BW / 2 - 40 * mm, yb - BD / 2 - 3.2 * mm, 80 * mm, 6.4 * mm, 3, fill=1, stroke=0)
+c.setFillColor(white); c.setFont('Helvetica-Bold', 10); c.drawCentredString(xa + BW / 2, yb - BD / 2 - 3, 'STRONKIE SOFT  -  AMIGA 500  -  V' + VER)
 
 # --- cut lines (solid) and fold lines (dashed)
 c.setStrokeColor(HexColor('#000000')); c.setLineWidth(0.6); c.setDash()

@@ -52,7 +52,8 @@ R_QUIT		equ	3
 
 	section	code,code
 
-start:	bsr	sys_takeover
+start:	bsr	get_date			; Christmas Day secret (before the takeover)
+	bsr	sys_takeover
 	beq.s	.fail
 	lea	CUSTOM,a5
 	bsr	gfx_init
@@ -91,6 +92,7 @@ run_game:
 	clr.w	game_won
 	move.w	d0,first_stage
 	move.w	#-1,story_stage
+	bsr	eve_start			; the Christmas Eve clock: 6 PM (later for passwords)
 .loop	move.w	stage,d0
 	cmp.w	#STAGE_INTRO,d0
 	bne.s	.n0
@@ -160,9 +162,17 @@ run_game:
 	sub.w	#STAGE_A3,d0
 	bsr	act3_play
 	bra	.result
-.n3	; the end
+.n3	; the end: the sleigh ride home, the last calendar doors, Christmas morning
 	moveq	#8,d0
 	bsr	story_show
+	moveq	#10*CAL_DOORS_PER_LEVEL,d0
+	moveq	#24,d1
+	bsr	cal_show
+	moveq	#9,d0				; Christmas morning + the credits (Silent Night)
+	bsr	story_show
+	bsr	eve_bonus			; minutes left before midnight
+	move.l	d0,eve_won
+	bsr	add_score
 	move.w	#1,game_won
 	bsr	win_screen
 	rts
@@ -173,6 +183,22 @@ run_game:
 	beq.s	.over
 	cmp.w	#R_CLEAR,d0
 	bne	.loop				; retry the same stage
+	; an act is done: Santa laughs
+	move.w	stage,d0
+	cmp.w	#STAGE_A1L5,d0
+	beq.s	.ho
+	cmp.w	#STAGE_A2D2,d0
+	beq.s	.ho
+	cmp.w	#STAGE_A3L3,d0
+	bne.s	.cal
+.ho	moveq	#SFX_HOHO,d0
+	bsr	sfx_play
+.cal	; the Advent calendar: new doors open for this level
+	move.w	stage,d1
+	mulu.w	#CAL_DOORS_PER_LEVEL,d1
+	move.w	d1,d0
+	subq.w	#CAL_DOORS_PER_LEVEL,d0
+	bsr	cal_show
 	; next stage
 	addq.w	#1,stage
 	ifne	DEMO
@@ -236,6 +262,7 @@ lose_life:
 	include	"act1.s"
 	include	"act2.s"
 	include	"act3.s"
+	include	"xmas.s"
 	include	"levels.s"
 
 ; ===========================================================================
@@ -318,6 +345,7 @@ score		ds.l	1
 nextlife	ds.l	1
 lives		ds.w	1
 game_won	ds.w	1
+eve_won		ds.l	1
 
 	section	chipbss,bss_c
 copbufA		ds.b	8192

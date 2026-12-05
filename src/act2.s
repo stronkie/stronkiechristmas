@@ -578,6 +578,10 @@ a2_frame:
 	move.w	#DESK_TOP+118,d1
 	moveq	#0,d2
 	bsr	spr_pair
+	move.w	#298,d0				; the Star watches from the corner
+	moveq	#4,d1
+	moveq	#1,d2
+	bsr	star_corner
 	bsr	snow_draw
 	bsr	spr_end
 	bsr	cb_begin

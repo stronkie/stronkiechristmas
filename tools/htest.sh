@@ -6,7 +6,7 @@ export PATH="$PATH:${AMIGA_TK:-/home/claude/amiga-toolkit}/bin"
 S=$1; shift
 (cd src && vasmm68k_mot -quiet -m68000 -Fhunkexe -kick1hunks "$@" -o ../build/test.game main.s) || exit 1
 mkdir -p build/hshots
-CHIP1M=1 NOSLOW=1 timeout 300 tools/harness2/amiga build/test.game build "$S" build/hshots 2>&1 | grep -v "^   hunk\|^   memory"
+CHIP1M=1 HIOS=1 NOSLOW=1 timeout 300 tools/harness2/amiga build/test.game build "$S" build/hshots 2>&1 | grep -v "^   hunk\|^   memory"
 python3 - <<'PY'
 import glob, os
 from PIL import Image

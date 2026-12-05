@@ -74,8 +74,9 @@ def n(s):
     return NOTE[name] + (octv - 3) * 12
 
 class Song:
-    def __init__(self, speed, mel_inst, bar_rows, jingle=False, rows_per_e=2):
-        self.speed = speed; self.inst = mel_inst; self.bar = bar_rows
+    def __init__(self, speed, mel_inst, bar_rows, jingle=False, rows_per_e=1):
+        # one row per eighth note at double speed: the same tempo in half the patterns
+        self.speed = speed * 2; self.inst = mel_inst; self.bar = bar_rows // 2
         self.jing = jingle; self.rpe = rows_per_e
         self.ch0 = []; self.ch1 = []
     def melody(self, notes):
@@ -94,11 +95,11 @@ class Song:
             b = NOTE[root]
             arp = 0x37 if minor else 0x47
             bar = [None] * self.bar
-            if self.bar == 16:
-                plan = [(0, 'B', b), (2, 'J', 0), (4, 'C', b), (6, 'J', 0),
-                        (8, 'B', (b + 7) % 12), (10, 'J', 0), (12, 'C', b), (14, 'J', 0)]
+            if self.bar == 8:
+                plan = [(0, 'B', b), (1, 'J', 0), (2, 'C', b), (3, 'J', 0),
+                        (4, 'B', (b + 7) % 12), (5, 'J', 0), (6, 'C', b), (7, 'J', 0)]
             else:
-                plan = [(0, 'B', b), (2, 'J', 0), (4, 'C', b), (6, 'J', 0), (8, 'C', b), (10, 'J', 0)]
+                plan = [(0, 'B', b), (1, 'J', 0), (2, 'C', b), (3, 'J', 0), (4, 'C', b), (5, 'J', 0)]
             for row, kind, n in plan:
                 if kind == 'B':
                     bar[row] = (n, BASS, 0, 0)
@@ -164,7 +165,40 @@ s.melody('D5:4 C#5:3 B4:1 A4:6 G4:2 F#4:4 E4:4 D4:6 A4:2 B4:6 B4:2 C#5:6 C#5:2 D
          'D4:2 D5:4 B4:2 A4:3 G4:1 F#4:2 G4:2 F#4:4 E4:4 D4:8 R:16')
 s.chords('D G A D G A D D D D D D A A A D G A D D')
 songs.append(s)
-# 6 game over (a short falling tune, then silence)
+# 6 O Christmas Tree (G major, 3/4) - Advent calendar
+s = Song(5, BELL, 12, jingle=True)
+s.melody('R:4 D4:2 G4:2 G4:1 G4:2 A4:1 B4:2 B4:1 B4:3 B4:2 A4:1 B4:2 C5:1 F#4:2 A4:2 G4:2 '
+         'R:4 D4:2 G4:2 G4:1 G4:2 A4:1 B4:2 B4:1 B4:3 B4:2 A4:1 B4:2 C5:1 F#4:2 A4:2 G4:2 '
+         'D5:1 D5:1 B4:2 E5:2 D5:2 C5:2 C5:2 C5:1 C5:1 A4:2 D5:2 C5:2 B4:2 B4:2 '
+         'R:4 D4:2 G4:2 G4:1 G4:2 A4:1 B4:2 B4:1 B4:3 B4:2 A4:1 B4:2 C5:1 F#4:2 A4:2 G4:4 R:2')
+s.chords('G G G G D G  G G G G D G  G C D G  G G G G D G')
+songs.append(s)
+# 7 Up on the Housetop (C major, 4/4) - the workshop scene
+s = Song(4, BELL, 16, jingle=True)
+s.melody('G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 E4:1 G4:1 A4:1 A4:1 G4:1 E4:1 D4:4 '
+         'G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 E4:1 G4:1 A4:1 G4:1 F4:1 D4:1 C4:4 '
+         'F4:1 F4:1 A4:4 R:2 E4:1 E4:1 G4:4 R:2 D4:1 D4:1 G4:1 G4:1 E4:1 C4:1 E4:2 '
+         'G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 E4:1 G4:1 A4:1 G4:1 F4:1 D4:1 C4:4')
+s.chords('C C C G C C G C F C G C C C G C')
+songs.append(s)
+# 8 Good King Wenceslas (G major, 4/4) - naughty or nice scene
+s = Song(4, BELL, 16, jingle=True)
+s.melody('G4:2 G4:2 G4:2 A4:2 G4:2 G4:2 D4:4 E4:2 D4:2 E4:2 F#4:2 G4:4 G4:4 '
+         'G4:2 G4:2 G4:2 A4:2 G4:2 G4:2 D4:4 E4:2 D4:2 E4:2 F#4:2 G4:4 G4:4 '
+         'D5:2 C5:2 B4:2 A4:2 B4:2 A4:2 G4:4 E4:2 D4:2 E4:2 F#4:2 G4:4 G4:4 '
+         'D4:2 D4:2 E4:2 F#4:2 G4:2 G4:2 A4:4 D5:2 C5:2 B4:2 A4:2 G4:4 C5:4 G4:8')
+s.chords('G G C G G G C G G G C G G D G C G')
+songs.append(s)
+# 9 O Come All Ye Faithful (G major, 4/4) - Santa flies away
+s = Song(4, LEAD, 16, jingle=True)
+s.melody('R:6 G4:2 G4:4 D4:2 G4:2 A4:4 D4:4 B4:2 A4:2 B4:2 C5:2 B4:4 A4:2 G4:2 '
+         'G4:4 F#4:2 E4:2 F#4:2 G4:2 A4:2 B4:2 F#4:4 E4:3 D4:1 D4:8 '
+         'B4:2 B4:2 A4:2 B4:2 C5:4 B4:4 A4:2 B4:2 G4:2 A4:2 F#4:3 E4:1 D4:2 G4:2 '
+         'G4:2 F#4:2 G4:2 A4:2 G4:4 D4:2 B4:2 B4:2 A4:2 B4:2 C5:2 B4:4 A4:4 '
+         'B4:2 C5:2 D5:2 C5:2 B4:4 A4:2 G4:2 F#4:4 G4:2 C5:2 B4:4 A4:3 G4:1 G4:8 R:8')
+s.chords('G G D G G C D D  G C G D  G D G G  G D G D G G')
+songs.append(s)
+# 10 game over (a short falling tune, then silence)
 s = Song(7, BELL, 16)
 s.melody('E5:2 D5:2 C5:2 B4:2 A4:4 E4:4 F4:2 E4:2 D4:2 B3:2 C4:8 R:16')
 s.chords('Am Am F G C C')
@@ -181,6 +215,7 @@ def cell(ev):
     b2 = ((smp & 0x0F) << 4) | eff
     return bytes([b0, b1, b2, par])
 
+GO = len(songs) - 1            # the game over jingle is the last song
 patterns = []
 positions = []
 song_start = []
@@ -200,7 +235,7 @@ for si, s in enumerate(songs):
             if i == 0:
                 extra = (0xF, s.speed)
             if i == rows - 1:
-                extra = (0xB, len(positions) - p if si != 6 else 0)   # loop (game over: patched below)
+                extra = (0xB, len(positions) - p if si != GO else 0)   # loop (game over: patched below)
             a = cell(c0)
             if extra and c0 is None:
                 a = bytes([0, 0, extra[0], extra[1]])
@@ -214,7 +249,7 @@ silent_pos = len(positions)
 pat = bytearray(b'\0' * 1024)
 pat[63 * 16:63 * 16 + 4] = bytes([0, 0, 0xB, silent_pos])
 patterns.append(bytes(pat)); positions.append(len(patterns) - 1)
-# patch song 6's loop jump
+# patch the game over song's loop jump
 last = positions[silent_pos - 1]
 p = bytearray(patterns[last])
 p[63 * 16 + 2] = (p[63 * 16 + 2] & 0xF0) | 0xB
@@ -261,24 +296,66 @@ def seq(*parts):
 def norm(w, v=0.95):
     return w / max(1e-9, np.abs(w).max()) * v
 
+def wood(f=900, dur=0.07):
+    """a wooden block 'tock': short damped partials + a click"""
+    nn = int(SR * dur); t = np.arange(nn) / SR
+    w = (np.sin(2 * np.pi * f * t) + 0.6 * np.sin(2 * np.pi * f * 2.63 * t) * np.exp(-t * 60)) * np.exp(-t * 45)
+    w[:12] += np.linspace(0.8, 0, 12)
+    return w
+def jangle(dur=0.25, seed=1, strikes=6):
+    """a shake of small sleigh bells"""
+    rng = np.random.default_rng(seed)
+    nn = int(SR * dur); w = np.zeros(nn)
+    for k in range(strikes):
+        st = int(rng.uniform(0, 0.35) * nn)
+        f = rng.uniform(2300, 3800)
+        t = np.arange(nn - st) / SR
+        w[st:] += (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.48 * t)) * np.exp(-t * 26) * rng.uniform(0.5, 1)
+    return w
+def hohoho():
+    """Santa: three deep 'ho's (glottal pulses through 'o' formants, breathy 'h' onsets)"""
+    from scipy.signal import lfilter
+    out = []
+    rng = np.random.default_rng(5)
+    for i, (f0a, f0b, dur) in enumerate(((128, 112, 0.22), (124, 108, 0.22), (118, 92, 0.34))):
+        nn = int(SR * dur); t = np.arange(nn) / SR
+        f0 = np.linspace(f0a, f0b, nn)
+        ph = np.cumsum(f0 / SR)
+        src = (np.diff(np.floor(ph), prepend=0) > 0).astype(float)          # pulse train
+        src = lfilter([1], [1, -0.9], src)                                   # softer glottal pulse
+        h = int(SR * 0.05)
+        src[:h] = src[:h] * np.linspace(0, 1, h) + rng.uniform(-0.6, 0.6, h) * np.linspace(1, 0.2, h)
+        y = np.zeros(nn)
+        for fc, bw, g in ((480, 90, 1.0), (820, 110, 0.7), (2400, 200, 0.12)):
+            r = np.exp(-np.pi * bw / SR); th = 2 * np.pi * fc / SR
+            y += g * lfilter([1 - r], [1, -2 * r * np.cos(th), r * r], src)
+        env = np.minimum(1, t * 30) * np.minimum(1, (dur - t) * 14)
+        out += [y * env, np.zeros(int(SR * 0.07))]
+    return np.concatenate(out)
+
 SFX = [
-    ('PICKUP', norm(tone([400, 900], 0.08, decay=8))),
-    ('DROP', norm(tone([300, 120], 0.10, 'sine', decay=14) + noise(0.10, 30, vol=0.3))),
+    ('PICKUP', norm(wood(1100, 0.06))),                                        # wooden tock
+    ('DROP', norm(noise(0.14, 22, vol=0.6) * np.linspace(1, 0.2, int(SR * 0.14)) + 0.4 * tone([160, 90], 0.14, 'sine', decay=16))),  # soft thud in the snow
     ('CORRECT', norm(seq(bellnote(1047, 0.09), bellnote(1319, 0.09), bellnote(1568, 0.09), bellnote(2093, 0.35)))),
-    ('WRONG', norm(tone([140, 110], 0.35, decay=3))),
-    ('STAMP', norm(tone([90, 50], 0.12, 'sine', decay=20) + noise(0.12, 25, vol=0.6))),
+    ('WRONG', norm(seq(bellnote(392, 0.16), bellnote(370, 0.34)))),  # two low, sad bells
+    ('STAMP', norm(tone([80, 45], 0.14, 'sine', decay=18) + noise(0.14, 30, vol=0.5) + 0.5 * wood(220, 0.14))),     # thunk
     ('PAPER', norm(noise(0.22, 9, hp=True, vol=0.7))),
-    ('THROW', norm(noise(0.18, 8, hp=True) * np.linspace(0.3, 1, int(SR * 0.18)))),
-    ('CATCH', norm(seq(bellnote(1568, 0.07), bellnote(2093, 0.25)))),
+    ('THROW', norm(noise(0.18, 8, hp=True) * np.linspace(0.3, 1, int(SR * 0.18)) + 0.25 * jangle(0.18, 4, 3))),
+    ('CATCH', norm(seq(bellnote(1568, 0.07), bellnote(2093, 0.07), bellnote(2637, 0.22)))),   # little chime
     ('DELIVER', norm(seq(bellnote(784, 0.08), bellnote(1047, 0.08), bellnote(1319, 0.08), bellnote(1568, 0.3)))),
     ('SMASH', norm(noise(0.4, 7, hp=True) + 0.5 * tone([3000, 2500], 0.4, 'sine', decay=9))),
-    ('HURT', norm(tone([220, 80], 0.3, decay=6))),
-    ('HAMMER', norm(noise(0.06, 40, vol=0.8) + tone([1200], 0.06, 'sine', decay=40))),
+    ('HURT', norm(seq(bellnote(784, 0.1), bellnote(622, 0.1), bellnote(523, 0.3)))),       # falling bells
+    ('HAMMER', norm(wood(700, 0.06) + noise(0.06, 40, vol=0.3))),
     ('TICK', norm(noise(0.02, 120, hp=True))),
-    ('SELECT', norm(tone([880, 1320], 0.06, decay=10))),
+    ('SELECT', norm(bellnote(2093, 0.09))),                                    # tiny bell
     ('SPARKLE', norm(seq(bellnote(2637, 0.06), bellnote(3136, 0.06), bellnote(3520, 0.2)))),
     ('LIFE', norm(seq(bellnote(1047, 0.1), bellnote(1319, 0.1), bellnote(1568, 0.1), bellnote(2093, 0.1), bellnote(2637, 0.3)))),
-    ('JINGLE', norm(seq(noise(0.08, 25, hp=True), noise(0.08, 25, hp=True, seed=2), noise(0.15, 18, hp=True, seed=3)))),
+    ('JINGLE', norm(seq(jangle(0.11, 1), jangle(0.11, 2), jangle(0.2, 3)))),
+    ('HOHO', norm(hohoho())),
+    ('POP', norm(seq(tone([500, 1400], 0.05, 'sine', decay=30) + 0.3 * noise(0.05, 60), bellnote(1760, 0.1)))),  # into the chimney
+    ('COOKIE', norm(seq(noise(0.05, 50, vol=0.8, seed=11), np.zeros(int(SR * 0.04)), noise(0.05, 50, vol=0.8, seed=12),
+                        np.zeros(int(SR * 0.04)), noise(0.06, 45, vol=0.7, seed=13), bellnote(2093, 0.12)))),  # munch munch + ding
+    ('NOSE', norm(seq(*[bellnote(f, 0.04) for f in (1319, 1760, 2349, 3136)], bellnote(3520, 0.16)))),   # Rudolph's nose
 ]
 sfxdata = bytearray(); table = []
 for name, w in SFX:
@@ -294,16 +371,33 @@ w = np.convolve(w, k, 'same')
 w = w[:nn] * np.linspace(1, 0, nn) + w[nn:] * np.linspace(0, 1, nn)
 w = w * (0.6 + 0.4 * np.sin(np.linspace(0, 4 * np.pi, nn)))
 wind = s8(norm(w, 0.9))
+# sleigh bells over soft wind (Act 3 + the sleigh scenes): 2 shakes, seamless, played at period 428
+BR = PAL_CLOCK / 428
+nb = int(BR * 0.5) & ~1
+def jangle_r(start, seed):
+    rng = np.random.default_rng(seed); out = np.zeros(nb)
+    for k in range(7):
+        st = (start + int(rng.uniform(0, 0.06) * BR)) % nb
+        f = rng.uniform(2200, 3600); t = np.arange(nb) / BR
+        tone_ = (np.sin(2 * np.pi * f * t) + 0.45 * np.sin(2 * np.pi * f * 1.48 * t)) * np.exp(-t * 22) * rng.uniform(0.5, 1)
+        out += np.roll(tone_, st)
+    return out
+bw = jangle_r(0, 21) + 0.8 * jangle_r(nb // 2, 22)
+ww = np.convolve(np.random.default_rng(23).uniform(-1, 1, nb * 2), np.ones(16) / 16, 'same')
+ww = ww[:nb] * np.linspace(1, 0, nb) + ww[nb:] * np.linspace(0, 1, nb)
+bells = s8(norm(norm(bw, 1) + 0.45 * norm(ww, 1), 0.9))
+open(os.path.join(OUT, 'bells.bin'), 'wb').write(bells)
 open(os.path.join(OUT, 'sfx.bin'), 'wb').write(bytes(sfxdata))
 open(os.path.join(OUT, 'wind.bin'), 'wb').write(wind)
 
 L = ['; generated by tools/make_music.py - do not edit']
-names = ['TITLE', 'STORY', 'ACT1', 'ACT2', 'ACT3', 'WIN', 'GAMEOVER']
+names = ['TITLE', 'STORY', 'ACT1', 'ACT2', 'ACT3', 'WIN', 'TREE', 'HOUSETOP', 'WENCES', 'FAITHFUL', 'GAMEOVER']
 for i, nme in enumerate(names):
     L.append('SONG_%s\tequ\t%d' % (nme, i))
 for i, (nme, off, ln) in enumerate(table):
     L.append('SFX_%s\tequ\t%d' % (nme, i))
 L.append('SMP_WIND_LEN\tequ\t%d' % len(wind))
+L.append('SMP_BELLS_LEN\tequ\t%d' % len(bells))
 L.append('\tsection\tmusicdata,data')
 L.append('mt_songstart:\tdc.w\t' + ','.join(str(x) for x in song_start))
 L.append('sfx_table:')
@@ -314,7 +408,9 @@ L.append('\tsection\tmusicchip,data_c')
 L.append('mod:\t\tincbin\t"../build/xmas.mod"')
 L.append('sfxdata:\tincbin\t"../build/sfx.bin"')
 L.append('smp_wind:\tincbin\t"../build/wind.bin"')
+L.append('smp_bells:\tincbin\t"../build/bells.bin"')
 L.append('\teven')
 open(os.path.join(ROOT, 'src', 'music_gen.i'), 'w').write('\n'.join(L) + '\n')
 print('mod %d bytes, %d patterns, %d positions; sfx %d bytes; wind %d; total sound %.1f KB'
-      % (len(mod), len(patterns), len(positions), len(sfxdata), len(wind), (len(mod) + len(sfxdata) + len(wind)) / 1024))
+      % (len(mod), len(patterns), len(positions), len(sfxdata), len(wind), (len(mod) + len(sfxdata) + len(wind) + len(bells)) / 1024))
+print('bells loop %d bytes' % len(bells))

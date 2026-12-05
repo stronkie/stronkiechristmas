@@ -113,28 +113,42 @@ bidx = remap(band, band_pal)
 save('titleband.bin', pal_words(band_pal) + planes_interleaved(bidx, 4))
 preview(bidx, band_pal, os.path.join(PRE, 'titleband.png'))
 
-# loading screen (for the loader): picture 6, 32 colours, full screen
-im6 = fit(src(6), 320, 256, yoff=0.4).convert('RGBA')
+# loading screen (for the loader): the living room at night, 32 colours, full
+# screen; the flames use colours 28-31, which the loader cycles (flickering fire)
+import make_room
+im6, flames = make_room.room(320, 256, morning=False)
+im6 = im6.convert('RGBA')
 lay = Image.new('RGBA', (320, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
 f1 = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 22)
-f3 = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf', 11)
 def outlined(t, f, x, y, fill):
     for dx in (-2, -1, 0, 1, 2):
         for dy in (-2, -1, 0, 1, 2):
             d.text((x + dx, y + dy), t, font=f, fill=(255, 255, 255, 255))
     d.text((x + 2, y + 2), t, font=f, fill=(20, 0, 0, 255))
     d.text((x, y), t, font=f, fill=fill)
-outlined('SANTA STRONKIE', f1, 70, 6, (220, 25, 25, 255))
-outlined('ELF RESCUE', f1, 100, 32, (30, 150, 30, 255))
+outlined('SANTA STRONKIE', f1, 70, 2, (220, 25, 25, 255))
+outlined('ELF RESCUE', f1, 100, 26, (30, 150, 30, 255))
 d.rectangle((0, 238, 319, 255), fill=(4, 4, 12, 255))
 im6.alpha_composite(lay)
-im6.paste(logo, (320 - logo.width - 4, 190), logo)
+im6.paste(logo, (320 - logo.width - 4, 196), logo)
 im6 = im6.convert('RGB')
-lpal = make_palette(im6, 32, fixed=[(1, 1, 3), (15, 15, 15), (13, 2, 2), (2, 9, 2), (15, 13, 4)], seed=6)
-lidx = remap(im6, lpal)
+FLAME_COLS = [(15, 15, 11), (15, 12, 3), (15, 7, 1), (11, 2, 0)]
+lpal = make_palette(im6, 28, fixed=[(1, 1, 3), (15, 15, 15), (13, 2, 2), (2, 9, 2), (15, 13, 4)], seed=6) + FLAME_COLS
+lidx = remap(im6, lpal, protect=[28, 29, 30, 31])
+for c in range(1, 5):
+    lidx[flames == c] = 27 + c
 lidx[238:256, :] = 0                     # the status line: the loader writes there
 save('loading.bin', planes_interleaved(lidx, 5) + pal_words(lpal))
 preview(lidx, lpal, os.path.join(PRE, 'loading.png'))
+
+# picture 9: Christmas morning (the finale, credits scroll below it)
+im9, _ = make_room.room(320, PIC_H, morning=True)
+pal9 = make_palette(im9, 16, fixed=FIX_PIC + [(14, 2, 2), (2, 10, 2)], seed=9)
+idx9 = remap(im9, pal9)
+save('pic9.bin', pal_words(pal9) + planes_interleaved(idx9, 4))
+preview(idx9, pal9, os.path.join(PRE, 'pic9.png'))
+lt = lights(pal9)
+gen.append('pic9_lights:\tdc.w\t%d%s' % (len(lt), ''.join(',%d' % i for i in lt)))
 
 # ---------------------------------------------------------------------------
 # 3. sprites (attached pairs, colours 16-31)
@@ -240,6 +254,19 @@ d.line((0, 196, 319, 196), fill=C(5))
 d.rectangle((0, 224, 319, 255), fill=C(3)); d.rectangle((2, 226, 317, 253), fill=C(0))
 d.line((2, 226, 317, 226), fill=C(5)); d.line((2, 253, 317, 253), fill=C(4))
 idx1 = remap(w, P1)
+# the garland: lines 20..23 get their own colours 7/9/12 from the copper (chasing
+# lights), so nothing else on those lines may use them
+band = idx1[20:24]
+for a_, b_ in ((7, 8), (9, 10), (12, 6)):
+    band[band == a_] = b_
+caps = [(bx - 8, bx + 23) for bx in BELT_X]
+idx1[20, :] = 1
+for x in range(2, 320, 8):
+    if any(c0 <= x <= c1 + 1 for c0, c1 in caps):
+        continue
+    yb = 21 + ((x // 8) % 2)
+    c = (7, 9, 12)[(x // 8) % 3]
+    idx1[yb:yb + 2, x:x + 2] = c
 save('act1bg.bin', pal_words(P1) + planes_interleaved(idx1, 4))
 preview(idx1, P1, os.path.join(PRE, 'act1bg.png'))
 
@@ -347,22 +374,106 @@ for i, h in enumerate(houses + yards):
     coll.paste(h, (i * 96, 0))
 coll.paste(road, (96 * 6, 0))
 FIX3 = [(1, 1, 2), (15, 15, 15), (14, 2, 2), (15, 13, 4), (2, 10, 3), (11, 13, 15)]
-P3 = make_palette(coll, 15, fixed=FIX3, seed=3) + [(15, 9, 2)]     # 15 = glow (cycled)
-def addraw(name, im, store):
-    idx = remap(im, P3, protect=[15])
+# 12..14 = the chasing lights (cycled by the game), 15 = glow (cycled)
+LIGHT_COLS = [(15, 3, 3), (3, 13, 3), (15, 13, 3)]
+P3 = make_palette(coll, 12, fixed=FIX3, seed=3) + LIGHT_COLS + [(15, 9, 2)]
+from scipy import ndimage
+
+def bulbs_windows(h, house):
+    """bulbs: index map (12..14 along x = chasing order), wins: lit window pixels"""
+    a = np.asarray(h).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mx = a.max(2); mn = a.min(2)
+    sat = (mx - mn > 80) & (mx > 140)
+    lab, n = ndimage.label(sat)
+    bulbs = np.zeros(a.shape[:2], np.uint8)
+    comps = []
+    for i in range(1, n + 1):
+        ys, xs = np.nonzero(lab == i)
+        if len(ys) <= 5 and (not house or 44 <= ys.mean() <= 72):
+            comps.append((xs.mean(), ys, xs))
+    comps.sort(key=lambda c: c[0])
+    for k, (cx, ys, xs) in enumerate(comps):
+        bulbs[ys, xs] = 12 + k % 3
+    wins = []
+    if house:
+        warm = (r > 165) & (g > 100) & (b < 225) & (r > b + 28) & (bulbs == 0)
+        warm[:16, :] = False
+        grp, n2 = ndimage.label(ndimage.binary_dilation(warm, iterations=2))   # panes -> whole windows
+        for i in range(1, n2 + 1):
+            m = (grp == i) & warm
+            if m.sum() > 6:
+                wins.append(m)
+    return bulbs, wins
+
+def house_pair(h):
+    """-> (unlit index map, lit index map, window boxes): windows dark until the
+    present is delivered, snow on the window sills"""
+    bulbs, wins = bulbs_windows(h, True)
+    lit = np.asarray(h).astype(int).copy()
+    boxes = []
+    for m in wins:
+        ys, xs = np.nonzero(m)
+        y1 = ys.max()
+        x0, x1 = max(0, xs.min() - 1), min(95, xs.max() + 1)
+        if y1 + 2 < 96:
+            lit[y1 + 2, x0:x1 + 1] = (235, 240, 250)           # snow on the sill
+        boxes.append((xs.min(), ys.min(), xs.max(), ys.max()))
+    unlit = lit.copy()
+    for m in wins:
+        lum = (lit[m] * (0.3, 0.59, 0.11)).sum(1)
+        unlit[m] = np.stack([26 + lum * 0.10, 30 + lum * 0.12, 54 + lum * 0.20], 1)
+    out = []
+    for arr in (unlit, lit):
+        im_ = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+        idx = remap(im_, P3, protect=[12, 13, 14, 15])
+        idx[bulbs > 0] = bulbs[bulbs > 0]
+        out.append(idx)
+    return out[0], out[1], boxes
+
+def addidx(name, idx, store):
     store.append((name, idx))
     return idx
 blocks = []
+winpatches = []            # (house image name, [(y0, lines, word, words, patch idx)])
 for i, h in enumerate(houses[:3]):
-    addraw('house%d_l' % i, h, blocks)
-    addraw('house%d_r' % i, h.transpose(Image.FLIP_LEFT_RIGHT), blocks)
+    for side, img in (('l', h), ('r', h.transpose(Image.FLIP_LEFT_RIGHT))):
+        un, li, boxes = house_pair(img)
+        name = 'house%d_%s' % (i, side)
+        addidx(name, un, blocks)
+        rects = []
+        for (x0, y0, x1, y1) in boxes:
+            rects.append([x0 // 16, y0, x1 // 16, min(95, y1 + 2)])
+        merged = True                                  # merge overlapping word-aligned rects
+        while merged:
+            merged = False
+            for a_ in range(len(rects)):
+                for b_ in range(a_ + 1, len(rects)):
+                    A_, B_ = rects[a_], rects[b_]
+                    if A_[0] <= B_[2] and B_[0] <= A_[2] and A_[1] <= B_[3] + 1 and B_[1] <= A_[3] + 1:
+                        rects[a_] = [min(A_[0], B_[0]), min(A_[1], B_[1]), max(A_[2], B_[2]), max(A_[3], B_[3])]
+                        del rects[b_]; merged = True; break
+                if merged: break
+        winpatches.append((name, [(y0, y1 - y0 + 1, w0, w1 - w0 + 1, li[y0:y1 + 1, w0 * 16:(w1 + 1) * 16])
+                                  for (w0, y0, w1, y1) in rects]))
 for i, y in enumerate(yards):
-    addraw('yard%d' % i, y, blocks)
-addraw('road', road, blocks)
+    bl, _ = bulbs_windows(y, False)
+    idx = remap(y, P3, protect=[12, 13, 14, 15]); idx[bl > 0] = bl[bl > 0]
+    addidx('yard%d' % i, idx, blocks)
+addidx('road', remap(road, P3, protect=[12, 13, 14, 15]), blocks)
 blkdata = bytearray(); blklabels = []
 for name, idx in blocks:
     blklabels.append((name, len(blkdata)))
     blkdata += planes_interleaved(idx, 4)
+# the lit window patches (chip, after the blocks) + their tables
+wintab = []
+for name, rects in winpatches:
+    wintab.append('win_%s:\tdc.w\t%d' % (name, len(rects)))
+    for (y0, lines, w0, ww, pidx) in rects:
+        off = len(blkdata)
+        blkdata += planes_interleaved(pidx, 4)
+        wintab.append('\tdc.w\t%d,%d,%d,%d\n\tdc.l\tblkdata+%d' % (y0, lines, w0, ww, off))
+gen.extend(wintab)
 save('blocks.bin', blkdata)
 # street preview
 pv = np.zeros((96 * 2, 320), np.uint8)
@@ -399,6 +510,26 @@ for name, rows in (('ic_stocking', STOCK), ('ic_done', DONE), ('ic_snowman', SNO
                    ('ic_ice', ICE), ('ic_glass', GLASS)):
     a = np.array([[(-1 if c == '.' else k3(c)) for c in r] for r in rows], int)
     m = a >= 0; a[~m] = 0
+    addbob(name, a.astype(np.uint8), m)
+
+# milk and cookies (on the pavement) and Rudolph's red nose (the street lights up)
+RGBK = {'k': (10, 10, 20), 'w': (245, 245, 250), 'E': (190, 195, 210), 'b': (150, 95, 45), 'B': (200, 140, 70),
+        'D': (90, 55, 25), 'r': (230, 30, 30), 'R': (150, 15, 15), 'o': (255, 150, 30), 'u': (120, 150, 230)}
+COOKIES = ["......kkk.......", ".....kwwwk......", ".....kwwwk......", ".....kwEwk......", ".....kwwwk......",
+           "...kkkkkkkkkk...", "..kEEBBEEBBEEk..", ".kEBDBBEBDBBEEk.", ".kEEBBBEBBBBEEk.", "..kEEEEEEEEEEk..",
+           "...kkkkkkkkkk...", "................", "................", "................", "................", "................"]
+NOSE = ["......o.o.......", ".......o........", ".....kkkkk......", "....krrrrrk.....", "...krrwwrrrk....",
+        "...krwwrrrrk..o.", "...krrrrrrRk.o..", "...krrrrrRRk....", "....kRRRRRk.....", ".....kkkkk......",
+        "..o.........o...", "................", "................", "................", "................", "................"]
+for name, rows in (('ic_cookies', COOKIES), ('ic_nose', NOSE)):
+    rgb = np.zeros((16, 16, 3), np.uint8); m = np.zeros((16, 16), bool)
+    for yy, r_ in enumerate(rows):
+        for xx, c in enumerate(r_):
+            if c != '.':
+                rgb[yy, xx] = RGBK[c]; m[yy, xx] = True
+    a = remap(Image.fromarray(rgb), P3, protect=[12, 13, 14, 15])
+    if name == 'ic_nose':
+        a[np.array([[c == 'o' for c in r_] for r_ in rows])] = 15       # sparkles glow
     addbob(name, a.astype(np.uint8), m)
 
 # sky band (40 lines): stars + moon, own palette; Santa's sleigh as a bob
@@ -446,6 +577,42 @@ gen.append('HUD_H\tequ\t%d' % HUD_H)
 save('act3pal.bin', pal_words(P3))
 preview(remap(Image.new('RGB', (16, 16)), P3), P3, os.path.join(PRE, 'dummy.png'))
 
+# Advent calendar: 24 pictures behind the doors (32x32, Act 1 palette)
+def icon_rgb(name):
+    """16x16 RGB + mask of a calendar picture from the art in art_sprites"""
+    def from_key(rows, key, pal):
+        rgb = np.zeros((16, 16, 3), np.uint8); m = np.zeros((16, 16), bool)
+        rows = (rows + ['.' * 16] * 16)[:16]
+        for yy, r_ in enumerate(rows):
+            for xx, c in enumerate(r_[:16]):
+                v = key.get(c, -1)
+                if v is None or v < 0 or (key is A.SPR_KEY and v == 0):
+                    continue
+                rgb[yy, xx] = [int(q) for q in pal_rgb([pal[v]])[0]]; m[yy, xx] = True
+        return rgb, m
+    if name in A.CAL_ICONS:
+        return from_key(A.CAL_ICONS[name], A.B_KEY, A.ACT1_PAL)
+    if name in A.TOYS:
+        return from_key(A.TOYS[name], A.B_KEY, A.ACT1_PAL)
+    if name == 'star':
+        return from_key(A.OTHER['star1'], A.SPR_KEY, A.SPR_PAL)
+    if name == 'elf':
+        return from_key(['.' * 16] * 2 + A.HEAD + ['.' * 16] * 2, A.SPR_KEY, A.SPR_PAL)
+    k3k = {'.': -1, 'k': 0, 'w': 1, 'r': 2, 'y': 3, 'g': 4, 'p': 5, 'o': 15}
+    rows = {'stocking': STOCK, 'present': DONE, 'snowman': SNOWMAN}[name]
+    return from_key(rows, k3k, P3)
+calbin = bytearray()
+calpv = np.zeros((32, 32 * 24), np.uint8)
+for n_, name in enumerate(A.CAL_ORDER):
+    rgb, m = icon_rgb(name)
+    a = remap(Image.fromarray(rgb), A.ACT1_PAL, protect=[0, 3, 15])
+    a[~m] = 3
+    a = np.kron(a, np.ones((2, 2), np.uint8))
+    calbin += planes_interleaved(a, 4)
+    calpv[:, n_ * 32:(n_ + 1) * 32] = a
+save('calicons.bin', calbin)
+preview(calpv, A.ACT1_PAL, os.path.join(PRE, 'calicons.png'))
+
 save('bobs.bin', bobdata)
 save('font.bin', font_bytes())
 
@@ -470,7 +637,7 @@ for n in range(1, 9):
 for lab, f in (('titlepic', 'title'), ('titleband', 'titleband'), ('sprdata', 'sprites'),
                ('act1bg', 'act1bg'), ('bobdata', 'bobs'), ('act2desk', 'act2desk'),
                ('blkdata', 'blocks'), ('skyband', 'skyband'), ('hudband', 'hudband'),
-               ('act3pal', 'act3pal')):
+               ('act3pal', 'act3pal'), ('calicons', 'calicons'), ('pic9', 'pic9')):
     lines.append('%s:\tincbin\t"../build/%s.bin"' % (lab, f))
 lines.append('\teven')
 lines.append('')
@@ -481,6 +648,6 @@ open(os.path.join(ROOT, 'src', 'assets_gen.i'), 'w').write('\n'.join(lines) + '\
 
 tot = 0
 for f in os.listdir(OUT):
-    if f.endswith('.bin') and f != 'loading.bin':
+    if f.endswith('.bin') and f not in ('loading.bin', 'sfx.bin', 'wind.bin', 'bells.bin'):
         tot += os.path.getsize(os.path.join(OUT, f))
 print('graphics in the game: %d bytes (%.1f KB)' % (tot, tot / 1024))

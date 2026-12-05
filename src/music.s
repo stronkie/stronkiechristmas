@@ -77,17 +77,24 @@ sfx_play:
 sfx_vbl:
 	rts
 
-; the wind loop on channel 3: d0 = volume 0..64 (0 = off)
+; the wind loop on channel 3: d0 = volume 0..64 (0 = off); wind_bells <> 0:
+; the sleigh bells loop instead (switch it off first to change the sound)
 wind_set:
 	movem.l	d0-d1,-(sp)
 	tst.w	d0
 	beq.s	.off
 	tst.w	wind_playing
 	bne.s	.vol
+	tst.w	wind_bells			; sleigh bells instead of the wind?
+	bne.s	.bells
 	move.l	#smp_wind,$d0(a5)
 	move.w	#SMP_WIND_LEN/2,$d4(a5)
 	move.w	#300,$d6(a5)
-	move.w	d0,$d8(a5)
+	bra.s	.go
+.bells	move.l	#smp_bells,$d0(a5)
+	move.w	#SMP_BELLS_LEN/2,$d4(a5)
+	move.w	#428,$d6(a5)
+.go	move.w	d0,$d8(a5)
 	move.w	#$8008,DMACON(a5)
 	move.w	#1,wind_playing
 .vol	move.w	d0,$d8(a5)
